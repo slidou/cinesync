@@ -1,0 +1,1508 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CinéSync — Regardez ensemble, sans perte</title>
+<meta name="description" content="Regardez les mêmes vidéos en synchronisation parfaite avec vos amis, en qualité d'origine (1080p, 4K…), sans compression : pair-à-pair, sans serveur. Idéal pour GitHub Pages."/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%23ff5c9d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Cpath d='M40 30v40l30-20z' fill='white'/%3E%3C/svg%3E"/>
+<style>
+:root{
+  --bg:#0a0c12; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.085);
+  --line:rgba(255,255,255,.09); --text:#e9ebf4; --muted:#959bb0;
+  --acc1:#7c5cff; --acc2:#ff5c9d; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --grad:linear-gradient(100deg,var(--acc1),var(--acc2));
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:
+ radial-gradient(700px 420px at 12% -5%,rgba(124,92,255,.16),transparent 60%),
+ radial-gradient(700px 420px at 88% 0%,rgba(255,92,157,.12),transparent 60%)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+svg{display:block}
+.ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico.sm{width:16px;height:16px}
+.ico.lg{width:34px;height:34px}
+
+/* ---------- boutons ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:600;font-size:14px;transition:.15s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.13)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 6px 24px -8px rgba(124,92,255,.7)}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.on{background:var(--grad);border:0;color:#fff}
+.btn.icon{padding:9px;border-radius:11px}
+.btn.danger:hover{background:rgba(248,113,113,.18);border-color:rgba(248,113,113,.4)}
+
+/* ---------- accueil ---------- */
+#landing{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 18px;gap:26px;text-align:center}
+.logo{display:inline-flex;align-items:center;gap:12px;font-weight:800;font-size:26px;letter-spacing:-.5px}
+.logo .mark{width:38px;height:38px;border-radius:11px;background:var(--grad);display:grid;place-items:center;box-shadow:0 8px 24px -6px rgba(124,92,255,.8)}
+.logo .mark svg{width:20px;height:20px;fill:#fff}
+#landing h1{font-size:clamp(28px,5vw,44px);line-height:1.12;letter-spacing:-1px;max-width:760px;font-weight:800}
+#landing h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#landing p.sub{color:var(--muted);max-width:620px;font-size:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;backdrop-filter:blur(14px);box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+#joinCard{width:min(560px,100%);display:flex;flex-direction:column;gap:12px;text-align:left}
+.field label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);outline:none;transition:.15s}
+.field input:focus{border-color:var(--acc1);box-shadow:0 0 0 3px rgba(124,92,255,.22)}
+.joinRow{display:flex;gap:10px}
+.joinRow input{font-size:13px;text-align:left}
+.joinRow .btn{flex-shrink:0}
+.hintLine{font-size:12.5px;color:var(--muted);text-align:center}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(760px,100%)}
+.mode{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;transition:.15s}
+.mode:hover{background:var(--panel2)}
+.mode .mi{width:34px;height:34px;border-radius:10px;background:rgba(124,92,255,.16);color:#b7a6ff;display:grid;place-items:center;margin-bottom:9px}
+.mode b{display:block;font-size:13.5px;margin-bottom:3px}
+.mode span{font-size:12px;color:var(--muted);line-height:1.4;display:block}
+
+/* ---------- salon ---------- */
+#room{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(10,12,18,.75);backdrop-filter:blur(12px);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+header .logo{font-size:17px;gap:8px;margin-right:4px}
+header .logo .mark{width:28px;height:28px;border-radius:9px}
+header .logo .mark svg{width:15px;height:15px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:600}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.ok .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+.pill.wait .dot{background:var(--warn);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+#roomPill{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px}
+.spacer{flex:1}
+
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:14px;max-width:1500px;width:100%;margin:0 auto;align-items:start}
+.stageCol{display:flex;flex-direction:column;gap:10px;min-width:0}
+#stage{position:relative;background:#000;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;max-height:74vh;width:100%;box-shadow:0 24px 60px -30px rgba(0,0,0,.9)}
+#stage.drag{outline:2px dashed var(--acc1);outline-offset:-8px}
+#stage.screen #ctrl{display:none}
+#video{position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(500px 300px at 50% 45%,rgba(20,22,34,.55),rgba(6,7,11,.88));text-align:center;padding:24px}
+#overlay .big{width:74px;height:74px;border-radius:50%;background:var(--grad);display:grid;place-items:center;box-shadow:0 14px 40px -10px rgba(124,92,255,.9);transition:.15s;border:0}
+#overlay .big:hover{transform:scale(1.06)}
+#overlay .big svg{width:30px;height:30px;fill:#fff;margin-left:3px}
+#overlay h3{font-size:17px;font-weight:700}
+#overlay p{color:var(--muted);font-size:13px;max-width:420px}
+#ctrl{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(0,0,0,.82));opacity:0;transition:.2s}
+#stage:hover #ctrl,#stage:focus-within #ctrl{opacity:1}
+#ctrl .btn{background:transparent;border:0;padding:6px;border-radius:9px}
+#ctrl .btn:hover{background:rgba(255,255,255,.14)}
+#tCur,#tDur{font-size:12.5px;font-variant-numeric:tabular-nums;color:#dfe2ee;min-width:44px;text-align:center}
+input[type=range]{-webkit-appearance:none;appearance:none;height:5px;border-radius:4px;background:rgba(255,255,255,.22);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(124,92,255,.4)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#fff}
+#seek{flex:1}
+#vol{width:80px}
+
+.banner{display:none;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:12px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);font-size:13.5px;color:#fde68a}
+.banner.show{display:flex}
+.banner button{margin-left:auto;color:#fde68a;opacity:.8}
+.banner button:hover{opacity:1}
+
+.srcBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.srcBar .sep{width:1px;height:24px;background:var(--line)}
+#urlInput{flex:1;min-width:150px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);outline:none;font-size:13px}
+#urlInput:focus{border-color:var(--acc1)}
+#srcBadge{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);margin-left:auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#srcBadge b{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#xferWrap{display:none;flex-direction:column;gap:6px;padding:10px 13px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+#xferWrap.show{display:flex}
+#xferText{font-size:12.5px;color:var(--muted)}
+#xferText b{color:var(--text)}
+.bar{height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#xferFill{height:100%;width:0%;background:var(--grad);border-radius:4px;transition:width .25s}
+
+/* ---------- sidebar ---------- */
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px}
+.panel h4{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+#members{display:flex;flex-wrap:wrap;gap:7px}
+.member{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 6px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:600}
+.member .av{width:24px;height:24px;border-radius:50%;background:var(--grad);display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#fff}
+.member .mic{width:14px;height:14px;color:var(--ok)}
+.member.me .av{background:#2b3040;color:#aab}
+.member .crown{width:13px;height:13px;color:var(--warn)}
+#chatPanel{display:flex;flex-direction:column;flex:1;min-height:260px}
+#chatLog{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;max-height:380px;min-height:200px;padding-right:4px;scrollbar-width:thin}
+.msg{font-size:13.5px;line-height:1.45;background:var(--panel2);border-radius:11px;padding:8px 11px;max-width:92%;word-wrap:break-word}
+.msg b{display:block;font-size:11.5px;color:#b7a6ff;margin-bottom:1px}
+.msg.mine{align-self:flex-end;background:rgba(124,92,255,.16)}
+.msg.mine b{color:#cfc3ff}
+.sys{font-size:12px;color:var(--muted);text-align:center;font-style:italic}
+.chatRow{display:flex;gap:8px;margin-top:10px}
+#chatInput{flex:1;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.3);outline:none;font-size:13.5px}
+#chatInput:focus{border-color:var(--acc1)}
+
+/* ---------- partage d'onglet (barre live) ---------- */
+#liveBar{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:8px;z-index:6;pointer-events:none}
+#stage:not(.screen) #liveBar{display:none}
+.pillLive{pointer-events:auto;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(8,9,14,.74);border:1px solid var(--line);backdrop-filter:blur(8px);font-size:12.5px;font-weight:700;color:#dfe2ee}
+#liveDot{width:8px;height:8px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 3px rgba(248,113,113,.22);animation:pulse 1.2s infinite}
+#statsBadge{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:500;font-size:11.5px;color:#c9cede;letter-spacing:0}
+#liveBar .spacer{flex:1}
+#liveBar .btn{pointer-events:auto;background:rgba(8,9,14,.74);border:1px solid var(--line);backdrop-filter:blur(8px);padding:8px;border-radius:999px}
+#liveBar .btn:hover{background:rgba(255,255,255,.14)}
+
+/* ---------- fenêtre de réglages du partage ---------- */
+#modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(4,5,9,.62);backdrop-filter:blur(6px);padding:18px}
+#modal[hidden]{display:none!important}
+.modalCard{width:min(470px,100%);display:flex;flex-direction:column;gap:14px;text-align:left}
+.modalCard h3{font-size:17px;font-weight:800;display:flex;align-items:center;gap:10px}
+.modalCard input[type="password"]{width:100%;margin-top:6px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.35);outline:none}
+.modalCard input[type="password"]:focus{border-color:var(--acc1)}
+#identityDialog::backdrop{background:rgba(4,5,9,.62);backdrop-filter:blur(6px)}
+.modalCard h3 .mi{width:34px;height:34px;border-radius:10px;background:rgba(124,92,255,.16);color:#b7a6ff;display:grid;place-items:center;flex-shrink:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2 label{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+.grid2 select{padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.35);outline:none;font:inherit;font-size:13px;color:inherit}
+.grid2 select:focus{border-color:var(--acc1)}
+.modalNote{font-size:12.5px;color:var(--muted);line-height:1.55;background:rgba(124,92,255,.08);border:1px solid rgba(124,92,255,.28);border-radius:11px;padding:9px 12px}
+.modalNote b{color:#cfc3ff;font-weight:600}
+.modalRow{display:flex;gap:10px;justify-content:flex-end}
+
+/* ---------- toasts ---------- */
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:99;align-items:center;pointer-events:none}
+.toast{background:#181c28;border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:500;box-shadow:0 14px 40px -10px rgba(0,0,0,.9);animation:tin .2s;max-width:min(90vw,480px);text-align:center}
+.toast.out{opacity:0;transition:.4s}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+
+@media (max-width:960px){
+  .main{grid-template-columns:1fr}
+  .modes{grid-template-columns:1fr}
+  #chatLog{max-height:260px}
+  header{gap:7px}
+  #srcBadge{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= ACCUEIL ================= -->
+<section id="landing">
+  <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>CinéSync</div>
+  <h1>Regardez ensemble, à des kilomètres.<br/><span class="g">Qualité d'origine, zéro compression.</span></h1>
+  <p class="sub">La vidéo est lue en local chez chacun (ou envoyée en direct de PC à PC) : jamais de réencodage, donc du vrai 1080p — voire 4K — sans aucune perte. Seuls les ordres « lecture / pause / avance » circulent.</p>
+
+  <div id="joinCard" class="card">
+    <div class="field">
+      <label for="nameInput">Votre pseudo</label>
+      <input id="nameInput" maxlength="20" autocomplete="off" placeholder="Ex. Alex"/>
+    </div>
+    <div class="field">
+      <label for="codeInput">Lien privé du salon</label>
+      <div class="joinRow">
+        <input id="codeInput" type="password" maxlength="4096" autocomplete="off" autocapitalize="none" placeholder="Collez le lien privé" spellcheck="false"/>
+        <button class="btn primary" id="btnJoin">Rejoindre</button>
+      </div>
+    </div>
+    <button class="btn" id="btnCreate" style="justify-content:center">Créer un nouveau salon</button>
+    <button class="btn identityBtn" type="button">Identité et accès</button>
+    <div class="hintLine">Pas de compte, pas d'inscription. Partagez simplement le lien du salon.</div>
+  </div>
+
+  <div class="modes">
+    <div class="mode"><div class="mi"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><b>Même fichier des deux côtés</b><span>Chacun ouvre sa copie du film. Lecture parfaitement synchronisée, qualité 100 % intacte. Recommandé.</span></div>
+    <div class="mode"><div class="mi"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div><b>Transfert direct (P2P)</b><span>Un seul a le fichier ? Il est envoyé de PC à PC via le navigateur, sans serveur et sans compression.</span></div>
+    <div class="mode"><div class="mi"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg></div><b>Partage d'onglet — comme Kosmi</b><span>Diffusez l'onglet de votre choix (YouTube, série, jeu…) : résolution, 30/60 images/s, débit et son réglables, qualité affichée en direct.</span></div>
+  </div>
+</section>
+
+<!-- ================= SALON ================= -->
+<main id="room" hidden>
+  <header>
+    <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>CinéSync</div>
+    <span class="pill" id="roomPill" title="Salon privé">SALON</span>
+    <button class="btn icon" id="btnCopy" title="Copier le lien d'invitation"><svg class="ico sm" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+    <span class="pill wait" id="statusPill"><span class="dot"></span><span id="statusTxt">Connexion…</span></span>
+    <span class="spacer"></span>
+    <button class="btn icon" id="btnMic" title="Activer / couper le micro"><svg class="ico" viewBox="0 0 24 24" id="micIco"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg></button>
+    <button class="btn" id="btnVoiceSound" hidden>Activer les micros reçus</button>
+    <button class="btn identityBtn" type="button">Identité et accès</button>
+    <button class="btn danger" id="btnLeave">Quitter</button>
+  </header>
+
+  <div class="main">
+    <div class="stageCol">
+      <div id="stage">
+        <video id="video" playsinline></video>
+        <div id="overlay">
+          <button class="big" id="btnBigPlay" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+          <h3 id="ovTitle">Ajoutez une vidéo pour commencer</h3>
+          <p id="ovSub">Fichier local, lien direct .mp4/.webm, transfert depuis votre ami, ou partage d'écran. Vous pouvez aussi glisser-déposer un fichier ici.</p>
+        </div>
+        <div id="ctrl">
+          <button class="btn" id="btnPlay" title="Lecture / pause (espace)">
+            <svg class="ico" viewBox="0 0 24 24" id="playIco" style="fill:currentColor;stroke:none"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <span id="tCur">0:00</span>
+          <input type="range" id="seek" min="0" max="100" step="0.1" value="0"/>
+          <span id="tDur">0:00</span>
+          <button class="btn" id="btnMute" title="Muet (m)">
+            <svg class="ico" viewBox="0 0 24 24" id="volIco"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+          </button>
+          <input type="range" id="vol" min="0" max="1" step="0.02" value="1"/>
+          <button class="btn" id="btnFull" title="Plein écran (f)">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          </button>
+        </div>
+        <div id="liveBar">
+          <span class="pillLive"><span id="liveDot"></span>DIRECT</span>
+          <span class="pillLive" id="statsBadge" hidden></span>
+          <span class="spacer"></span>
+          <button class="btn" id="btnQuality" hidden>Qualité</button>
+          <button class="btn" id="btnSound" title="Activer le son du partage" hidden><svg class="ico sm" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+          <button class="btn" id="btnLiveFull" title="Plein écran (f)"><svg class="ico sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+        </div>
+      </div>
+
+      <details id="qualityPanel" class="card" hidden style="padding:12px;margin-top:10px;font-size:14px">
+        <summary>Diagnostic vidéo / audio</summary>
+        <pre id="qualityStats" style="white-space:pre-wrap;font:inherit;line-height:1.6"></pre>
+        <label>Volume du direct <input id="liveVolume" type="range" min="0" max="1" step="0.02" value="1"/></label>
+        <p>Le RTT ICE est un aller-retour réseau, pas la latence totale du direct. L’aperçu local reste muet. Un casque réduit les retours acoustiques du micro.</p>
+      </details>
+
+      <div class="banner" id="fpBanner">
+        <svg class="ico sm" style="flex-shrink:0;margin-top:2px" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Attention : votre fichier ne semble pas être le même que celui de l'hôte (taille ou durée différente). Chargez la bonne vidéo pour rester synchro.</span>
+        <button id="fpClose" title="Fermer"><svg class="ico sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+
+      <div class="srcBar">
+        <button class="btn" id="btnFile" title="Ouvrir un fichier vidéo local">
+          <svg class="ico sm" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Fichier local
+        </button>
+        <input type="file" id="fileInput" accept="video/*,.mkv,.avi" hidden/>
+        <button class="btn" id="btnSend" title="Envoyer mon fichier à tout le monde via le navigateur (P2P)">
+          <svg class="ico sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Envoyer le fichier (P2P)
+        </button>
+        <span class="sep"></span>
+        <svg class="ico sm" style="color:var(--muted);flex-shrink:0" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a15.3 15.3 0 0 1 0 18a15.3 15.3 0 0 1 0-18z"/></svg>
+        <input id="urlInput" placeholder="Coller un lien vidéo direct (.mp4, .webm) puis Entrée"/>
+        <span class="sep"></span>
+        <button class="btn" id="btnScreen" title="Diffuser un onglet, une fenêtre ou l'écran (avec réglages de qualité)">
+          <svg class="ico sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg><span id="screenTxt">Partager l'écran</span>
+        </button>
+        <span id="srcBadge"></span>
+      </div>
+
+      <div id="xferWrap">
+        <div id="xferText"></div>
+        <div class="bar"><div id="xferFill"></div></div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h4><svg class="ico sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>Membres <span id="memberCount">(1)</span></h4>
+        <div id="members"></div>
+      </div>
+      <div class="panel" id="chatPanel">
+        <h4>Discussion</h4>
+        <div id="chatLog"></div>
+        <div class="chatRow">
+          <input id="chatInput" placeholder="Écrire un message…" maxlength="500"/>
+          <button class="btn icon" id="chatSend" title="Envoyer"><svg class="ico sm" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div id="voices" hidden></div>
+</main>
+
+<div id="modal" hidden>
+  <div class="modalCard card">
+    <h3><span class="mi"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg></span>Régler la diffusion d'onglet</h3>
+    <div class="grid2">
+      <label>Résolution demandée (maximum)
+        <select id="selQuality">
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="1440">1440p — selon source et matériel</option>
+        </select>
+      </label>
+      <label>Images / seconde
+        <select id="selFps">
+          <option value="30">30 — bon compromis</option>
+          <option value="60">60 — très fluide</option>
+          <option value="24">24 — économe</option>
+        </select>
+      </label>
+      <label>Débit vidéo
+        <select id="selBitrate">
+          <option value="auto">Auto — adaptation WebRTC</option>
+          <option value="2">Plafond 2 Mb/s</option>
+          <option value="4">Plafond 4 Mb/s</option>
+          <option value="6">6 Mb/s</option>
+          <option value="8">8 Mb/s</option>
+          <option value="12">12 Mb/s</option>
+          <option value="16">Plafond 16 Mb/s</option>
+        </select>
+      </label>
+      <label>Audio
+        <select id="selAudio">
+          <option value="1">Avec le son (onglet / système)</option>
+          <option value="0">Sans le son</option>
+        </select>
+      </label>
+    </div>
+    <div class="modalNote">Au lancement, choisissez un onglet et cochez <b>« Partager l'audio de l'onglet »</b> (Chrome / Edge). Résolution, FPS et débit sont des demandes, jamais une qualité garantie. 720p/30, 1080p/24 ou 30 sont des points de départ ; 1080p/60 et 1440p dépendent de la source, du réseau et du matériel. Pendant le direct, les réglages s’appliquent à la piste existante. Ajouter du son absent nécessite une nouvelle capture volontaire.</div>
+    <div class="modalRow">
+      <button class="btn" id="modalCancel">Annuler</button>
+      <button class="btn primary" id="modalStart">Lancer le partage</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<dialog id="identityDialog" class="card" aria-labelledby="identityTitle" style="margin:auto;max-width:470px;max-height:calc(100vh - 36px);overflow:auto;width:calc(100% - 36px);color:var(--text);background:var(--bg)">
+  <div class="modalCard" style="width:100%">
+    <h3 id="identityTitle">Identité et accès</h3>
+    <p class="modalNote">Votre identité reste dans ce navigateur. Conservez une sauvegarde chiffrée et son mot de passe séparément. Le lien du salon ne remplace pas cette sauvegarde.</p>
+    <label>Mot de passe de sauvegarde (12 caractères minimum)
+      <input id="backupPassword" type="password" autocomplete="new-password" minlength="12" maxlength="1024"/>
+    </label>
+    <button id="backupSave" class="btn">Sauvegarder mon identité</button>
+    <button id="backupRestore" class="btn">Restaurer une sauvegarde</button>
+    <input id="backupFile" type="file" accept=".json,application/json" hidden/>
+    <button id="deviceCopy" class="btn">Copier le code de ce navigateur</button>
+    <p class="modalNote">Pour remplacer un appareil perdu, ouvrez le salon dans le nouveau navigateur et transmettez son code au participant restant par votre canal habituel. Celui-ci vérifie le code puis autorise le remplacement. L’ancien appareil doit être déconnecté.</p>
+    <button id="participantReplace" class="btn danger">Remplacer l’autre participant</button>
+    <p id="identityResult" role="status" style="overflow-wrap:anywhere"></p>
+    <button id="identityClose" class="btn">Fermer</button>
+  </div>
+</dialog>
+
+<script type="module">
+import {APP_ID, AccessError, Admission, newRoom, describeRoom, readLink, makeLink, inspectJournal,
+  encryptBackup, decryptBackup, deviceCode, readDeviceCode, digest} from './room-security.mjs';
+import {getIdentity, getRoom, saveRoom, getRooms, restoreVault, lockRoom} from './room-vault.mjs';
+import {ScreenShare, playScreen, screenReceiverTracks} from './screen-share.mjs';
+import {SessionRecovery} from './session-recovery.mjs';
+import {VideoQuality, VideoStats, qualityOptions, captureOptions, trackSettings, dimensions} from './video-quality.mjs';
+/* ============================================================
+   CinéSync — visionnage synchronisé pair-à-pair, sans serveur.
+   Signalisation via relais publics (Trystero/Nostr), médias en P2P WebRTC.
+   ============================================================ */
+
+// ---------- utilitaires ----------
+const $ = s => document.querySelector(s);
+const on = (el, ev, fn, o) => el.addEventListener(ev, fn, o);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const escMap = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const esc = s => String(s).replace(/[&<>"']/g, c => escMap[c]);
+function toast(msg, ms = 3400){
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  $('#toasts').append(t);
+  setTimeout(() => t.classList.add('out'), Math.max(400, ms - 400));
+  setTimeout(() => t.remove(), ms);
+}
+function fmt(s){
+  if(!isFinite(s)) return '0:00';
+  s = Math.max(0, Math.round(s));
+  const h = ~~(s/3600), m = ~~(s%3600/60), x = s%60;
+  return (h ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(x).padStart(2,'0');
+}
+const NAMES = ['Renard','Loup','Panda','Hibou','Tigre','Lynx','Ours','Faucon','Koala','Orque','Chat','Corbeau','Putois','Herisson'];
+const randName = () => NAMES[Math.random()*NAMES.length|0] + ' ' + (10 + Math.random()*89|0);
+
+// ---------- état global ----------
+// Compatibilité API Trystero : contexte message {peerId, metadata}, objet {userId} ou chaîne
+const uidOf = a => (a && typeof a === 'object') ? (a.peerId ?? a.userId ?? a) : a;
+
+const S = {
+  room: null, roomCode: null, selfId: null, name: localStorage.getItem('cs_name') || randName(),
+  peers: new Map(),            // id -> {name, fp, voice}
+  hostId: null, isHost: true,
+  mode: 'none',                // 'none' | 'file' | 'screen'
+  fp: null, urlFp: null, isUrl: false,
+  myFile: null,                // File ouverte localement (pour envoi P2P)
+  objURL: null, pending: null, lastSt: null, clockOff: null, hostLabel: null,
+  mic: null, micEnabled: true, screenStream: null, screenOpts: null, screenPeerId: null,
+  xferSend: null, xferRecv: null, sending: false,
+};
+let identity = null, admission = null, unlockRoom = null, starting = false, recovery = null;
+const accessMessages = {
+  'room-full': 'Salon complet : deux participants sont déjà connectés ou en cours de connexion.',
+  'not-authorized': 'Ce navigateur n’est pas autorisé. Restaurez votre sauvegarde ou demandez un remplacement au participant restant.',
+  'replaced': 'Cette identité a été remplacée et ne peut plus accéder au salon.',
+  'invalid-proof': 'Connexion refusée : la preuve cryptographique est invalide.',
+  'connection-binding': 'Connexion refusée : impossible de vérifier la connexion sécurisée.',
+  'roster-conflict': 'Historiques d’accès incompatibles : connexion bloquée. Utilisez les sauvegardes les plus récentes ou créez un nouveau salon.',
+  'room-open': 'Ce salon est déjà ouvert dans un autre onglet de ce navigateur.',
+  'participant-active': 'Remplacement refusé : l’autre participant est encore connecté ou une connexion est en cours.',
+  'replacement-denied': 'Ce remplacement n’est pas autorisé. Utilisez une nouvelle identité et le navigateur du participant restant.',
+  'invalid-device': 'Code de navigateur invalide.',
+  'invalid-key': 'Clé de navigateur invalide.',
+  'invalid-backup': 'Restauration impossible : fichier invalide, altéré ou mot de passe incorrect.',
+  'backup-password': 'Choisissez un mot de passe de sauvegarde d’au moins 12 caractères.',
+  'storage-unavailable': 'Le stockage sécurisé du navigateur est indisponible. Aucune admission n’a été autorisée.',
+  'locks-unavailable': 'Ce navigateur ne permet pas de protéger les accès simultanés. Utilisez une version récente de Chrome, Edge ou Firefox.',
+  'roster-limit': 'La limite de renouvellement des accès est atteinte. Créez un nouveau salon.',
+  'backup-limit': 'La sauvegarde dépasse la limite autorisée (100 salons ou 2 Mo).',
+  'invalid-roster': 'Connexion refusée : l’historique des accès ne peut pas être vérifié.',
+  'invalid-link': 'Lien de salon invalide ou incomplet.',
+  'connection-failed': 'Connexion interrompue pendant la vérification. Rechargez le lien pour réessayer.',
+};
+function accessMessage(error){ return accessMessages[error?.code || error] || 'Connexion sécurisée impossible. Réessayez sans effacer vos données.'; }
+function showAccessError(code, {candidate = false} = {}){
+  // A failed third-party attempt must not change the connected pair's status.
+  if(admission?.active) return;
+  // A transport failure is not an access revocation. An already seated identity
+  // may also meet its partner's old, not-yet-retired endpoint on a quick reload.
+  if(code === 'connection-failed' || (code === 'room-full' && admission?.knowsSelf())) {
+    recovery?.check(); return;
+  }
+  if(!candidate){
+    if(!admission.reportedError){
+      setStatus();
+      if(code === 'owner-required') statusTxt.textContent = 'En attente du créateur pour la première admission…';
+    }
+    return;
+  }
+  // Closing one refused mesh link also rejects its other pending handshakes.
+  // Preserve the explicit admission decision instead of replacing it with noise.
+  if(admission.reportedError && (admission.reportedError !== 'connection-failed' || code === 'connection-failed')) return;
+  admission.reportedError = code;
+  statusPill.dataset.accessError = code;
+  statusPill.className = 'pill wait'; statusTxt.textContent = accessMessage(code);
+  // A refused candidate stops discovery instead of immediately retrying forever.
+  // A seated participant remains available for its authorized partner.
+  const rejectedRoom = S.room, rejectedAdmission = admission;
+  setTimeout(async () => {
+    if(admission !== rejectedAdmission || admission?.active || S.room !== rejectedRoom) return;
+    recovery?.close();
+    sharing.stop();
+    try{ await rejectedRoom?.leave(); }catch(_){}
+    if(S.room === rejectedRoom){ S.room = null; unlockRoom?.(); unlockRoom = null; }
+  }, 0);
+}
+const hasSource = () => !!(video.src || video.srcObject);
+
+// ---------- éléments ----------
+const video = $('#video'), stage = $('#stage'), overlay = $('#overlay');
+const ovTitle = $('#ovTitle'), ovSub = $('#ovSub'), btnBigPlay = $('#btnBigPlay');
+const btnPlay = $('#btnPlay'), playIco = $('#playIco'), seek = $('#seek');
+const tCur = $('#tCur'), tDur = $('#tDur'), btnMute = $('#btnMute'), volIco = $('#volIco'), vol = $('#vol');
+const btnFull = $('#btnFull'), btnFile = $('#btnFile'), fileInput = $('#fileInput');
+const btnSend = $('#btnSend'), urlInput = $('#urlInput'), btnScreen = $('#btnScreen');
+const srcBadge = $('#srcBadge'), statusPill = $('#statusPill'), statusTxt = $('#statusTxt');
+const roomPill = $('#roomPill'), membersEl = $('#members'), memberCount = $('#memberCount');
+const chatLog = $('#chatLog'), chatInput = $('#chatInput');
+const xferWrap = $('#xferWrap'), xferFill = $('#xferFill'), xferText = $('#xferText');
+const fpBanner = $('#fpBanner');
+const modal = $('#modal'), selQuality = $('#selQuality'), selFps = $('#selFps');
+const selBitrate = $('#selBitrate'), selAudio = $('#selAudio');
+const modalCancel = $('#modalCancel'), modalStart = $('#modalStart');
+const statsBadge = $('#statsBadge'), btnSound = $('#btnSound'), btnLiveFull = $('#btnLiveFull'), screenTxt = $('#screenTxt');
+
+const VOLICON_ON  = '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>';
+const VOLICON_OFF = '<path d="M11 5 6 9H2v6h4l5 4z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>';
+const MICICON_ON  = '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/>';
+const MICICON_OFF = '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/><line x1="3" y1="3" x2="21" y2="21"/>';
+
+// ---------- Trystero 0.26 local avec liaison du handshake à la connexion ----------
+let tryst = null;
+async function loadTrystero(){
+  if(tryst) return tryst;
+  const m = await import('./trystero-nostr.mjs');
+  if(m.cinesyncHandshakeBinding !== 1 || typeof m.joinRoom !== 'function' || !m.selfId) throw new AccessError('connection-binding');
+  tryst = m;
+  return tryst;
+}
+
+// ---------- actions réseau ----------
+const A = {};
+function initActions(){
+  const currentRoom = S.room, currentAdmission = admission;
+  const mk = n => {
+    const raw = S.room.makeAction(n);
+    raw.onReceive = cx => !!admission?.allows(uidOf(cx)) && S.room === currentRoom && admission === currentAdmission;
+    const action = {send(data, options = {}){
+      if(S.room !== currentRoom || admission !== currentAdmission) return Promise.resolve();
+      const targets = [...S.peers.keys()].filter(id => admission?.allows(id));
+      const requested = options.target == null ? targets : (Array.isArray(options.target) ? options.target : [options.target]);
+      const allowed = requested.filter(id => targets.includes(id));
+      if(!allowed.length) return Promise.resolve();
+      let result;
+      try { result = Promise.resolve(raw.send(data, {...options, target: allowed})); }
+      catch(error) { result = Promise.reject(error); }
+      // Background state/name announcements may lose their transport in flight.
+      // Keep awaited failures observable (notably transfers), but also handle
+      // sends whose callers intentionally do not wait for a result.
+      result.catch(() => {});
+      return result;
+    }};
+    for(const event of ['onMessage', 'onReceiveProgress']) Object.defineProperty(action, event, {
+      set(fn){ raw[event] = (data, cx) => { if(S.room === currentRoom && admission === currentAdmission && admission?.allows(uidOf(cx))) return fn(data, cx); }; }
+    });
+    return action;
+  };
+  A.st  = mk('state');   // état de lecture (hôte -> tous)
+  A.ctl = mk('ctrl');    // demande invité -> hôte
+  A.ch  = mk('chat');    // messages texte
+  A.me  = mk('me');      // pseudo + empreinte fichier
+  A.xf  = mk('xfer');    // annonce de transfert
+  A.ck  = mk('chunk');   // fichier binaire (Trystero gère le découpage)
+  A.sc  = mk('scrctl');  // annonce de diffusion d'onglet (secours applicatif)
+}
+
+// ---------- entrée dans le salon ----------
+async function start(code){
+  if(starting || S.room) return;
+  starting = true;
+  try{ await _start(code); }
+  catch(e){
+    recovery?.close(); recovery = null;
+    sharing.stop();
+    try{ await S.room?.leave(); }catch(_){}
+    S.room = null; admission = null;
+    unlockRoom?.(); unlockRoom = null;
+    $('#landing').hidden = false; $('#room').hidden = true;
+    toast(accessMessage(e), 9000);
+  }
+  finally{ starting = false; }
+}
+async function _start(code){
+  const room = await describeRoom(code);
+  unlockRoom = await lockRoom(room.id);
+  identity = await getIdentity();
+  const record = await getRoom(room.id);
+  const journal = record?.journal || [];
+  await inspectJournal(room, journal);
+  await saveRoom(room, journal);
+  $('#landing').hidden = true; $('#room').hidden = false;
+  roomPill.textContent = 'SALON PRIVÉ';
+  codeInput.value = '';
+  history.replaceState(null, '', '#salon=' + code);
+  statusPill.className = 'pill wait'; statusTxt.textContent = 'Connexion au réseau…';
+  const lib = await loadTrystero();
+  S.roomCode = code;
+  const relayOverride = new URLSearchParams(location.search).get('relay'); // débogage : relais personnalisé
+  const cfg = relayOverride
+    ? {appId: APP_ID, password: room.secret, relayConfig: {urls: [relayOverride]}}
+    : {appId: APP_ID, password: room.secret};
+  S.selfId = lib.selfId;
+  const currentAdmission = new Admission({room, identity, selfId: S.selfId, journal,
+    save: next => saveRoom(room, next), onError: (...args) => {
+      if(admission === currentAdmission) showAccessError(...args);
+    }});
+  admission = currentAdmission;
+  S.room = lib.joinRoom(cfg, room.id, {
+    handshakeTimeoutMs: 25000,
+    onPeerHandshake: (...args) => currentAdmission.handshake(...args),
+    onJoinError: ({peerId}) => {
+      // Do not release an active seat because another attempt failed.
+      if(admission !== currentAdmission) return;
+      if(currentAdmission.pending === peerId) currentAdmission.release(peerId);
+      recovery?.check();
+    }
+  });
+  const currentRoom = S.room;
+  recovery = new SessionRecovery({
+    signaling: () => Object.values(lib.getRelaySockets()).some(socket => socket.readyState === 1),
+    ping: id => currentRoom.ping(id),
+    changed: () => setStatus(),
+    abandon: (id, pc) => {
+      if(S.room !== currentRoom || currentRoom.getPeers()[id] !== pc) return;
+      pc.close(); dropPeer(id);
+    }
+  });
+  initActions();
+  wireRoom();
+  localStorage.setItem('cs_name', S.name);
+  setStatus();
+  addSys('Salon privé ouvert. Partagez le lien avec votre ami. Pensez à sauvegarder vos identités.');
+}
+function setStatus(){
+  if(admission?.reportedError) return;
+  delete statusPill.dataset.accessError;
+  const state = recovery?.state || 'connecting';
+  statusPill.dataset.connectionState = state;
+  statusPill.className = state === 'connected' ? 'pill ok' : 'pill wait';
+  statusTxt.textContent = ({
+    connecting: 'Connexion à la signalisation…',
+    waiting: 'Signalisation disponible — en attente de votre ami…',
+    connected: '2 en ligne',
+    interrupted: 'Connexion interrompue — récupération en cours…',
+    reconnecting: 'Reconnexion sécurisée en cours…',
+    failed: 'Connexion non rétablie. Vérifiez le réseau ; les réessais continuent.',
+    closed: 'Session fermée.'
+  })[state];
+}
+
+function dropPeer(id){
+  recovery?.lost(id);
+  admission?.release(id);
+  const p = S.peers.get(id);
+  if(!p) return;
+  S.peers.delete(id);
+  sharing.peerLeave(id);
+  if(p.audioEls) p.audioEls.forEach(el => { el.pause(); el.srcObject = null; el.remove(); });
+  S.lastSt = null; S.clockOff = null;
+  S.pending = null;
+  S.xferRecv = null; S.xferSend = null; S.sending = false; xferUI();
+  if(p.name) addSys('Connexion avec ' + p.name + ' interrompue. Son accès reste réservé.');
+  recomputeHost(); refreshUI(); setStatus();
+}
+
+// ---------- événements réseau ----------
+function wireRoom(){
+  const r = S.room;
+
+  r.onPeerJoin = id => { if(S.room === r) welcomePeer(id); };
+  r.onPeerLeave = id => {
+    if(S.room !== r || r.getPeers()[id]) return;
+    dropPeer(id);
+  };
+
+  // pseudo / empreinte
+  A.me.onMessage = (d, cx) => {
+    const id = uidOf(cx);
+    const p = ensurePeer(id);
+    if(d && d.n) p.name = d.n;
+    if(d && 'fp' in d) p.fp = d.fp;
+    if(!p.greeted){ p.greeted = true; addSys((p.name || 'Invité') + ' a rejoint le salon'); }
+    checkFpMismatch(id, d && d.fp);
+    renderMembers(); refreshUI();
+  };
+
+  // synchronisation de lecture
+  A.st.onMessage = (d, cx) => {
+    const id = uidOf(cx);
+    if(id !== S.hostId || !d) return;
+    S.lastSt = d;
+    const off = Date.now() - d.ts;
+    S.clockOff = S.clockOff == null ? off : S.clockOff*0.85 + off*0.15;
+    applyState(d);
+  };
+
+  // demandes des invités
+  A.ctl.onMessage = d => {
+    if(!S.isHost || !d) return;
+    if(S.mode !== 'file' || !hasSource()) return;
+    if(d.a === 'sync'){ broadcast(); return; }
+    if(d.a === 'play'){ if(d.t != null) video.currentTime = d.t; video.play().catch(()=>{}); }
+    if(d.a === 'pause'){ video.pause(); if(d.t != null) video.currentTime = d.t; }
+    if(d.a === 'seek'){ video.currentTime = d.t; }
+    broadcast();
+  };
+
+  // chat
+  A.ch.onMessage = (d, cx) => {
+    if(!d) return;
+    const p = S.peers.get(uidOf(cx));
+    addMsg(p && p.name ? p.name : 'Invité', d.m, false);
+  };
+
+  // flux (écran ou micro)
+  r.onPeerStream = (stream, id, metadata) => {
+    if(S.room !== r) return;
+    if(!admission.allows(id)){ stream.getTracks().forEach(track => track.stop()); return; }
+    const p = ensurePeer(id);
+    if(metadata?.kind === 'screen' || stream.getVideoTracks().length > 0){
+      sharing.receiveStream(stream, id, metadata);
+    }else{
+      // Trystero can emit stream for each track and again on renegotiation.
+      if(!stream.getAudioTracks().some(track => track.readyState === 'live')) return;
+      const existing = p.audioEls?.find(el => el.srcObject === stream || el.srcObject?.id === stream.id);
+      if(existing) {
+        if(existing.srcObject !== stream) { existing.srcObject = stream; playVoice(existing); }
+        return;
+      }
+      // There is only one microphone per admitted participant. Retire the old
+      // receiver element when a new microphone stream replaces it.
+      p.audioEls?.forEach(el => { el.pause(); el.srcObject = null; el.remove(); });
+      const a = document.createElement('audio');
+      a.srcObject = stream; a.autoplay = true;
+      playVoice(a);
+      $('#voices').append(a);
+      p.audioEls = [a];
+      for(const track of stream.getAudioTracks()) track.addEventListener('ended', () => {
+        if(a.srcObject !== stream || stream.getAudioTracks().some(t=>t.readyState==='live')) return;
+        a.pause(); a.srcObject = null; a.remove();
+        p.audioEls = p.audioEls.filter(el=>el!==a); p.voice = p.audioEls.length > 0; renderMembers();
+      }, {once:true});
+      p.voice = true; renderMembers();
+    }
+  };
+
+  A.sc.onMessage = (d, cx) => sharing.receive(d, uidOf(cx));
+
+  setupTransfer();
+
+  // pairs déjà présents au moment de l'arrivée
+  // Setting onPeerJoin already replays active peers in 0.26.
+  recomputeHost();
+}
+
+// ---------- transfert de fichier (Trystero découpe, réassemble et gère les pertes) ----------
+function setupTransfer(){
+  A.xf.onMessage = d => {
+    if(!d || !d.name) return;
+    if(!S.xferRecv) S.xferRecv = {name: d.name, pct: 0};
+    else S.xferRecv.name = d.name;
+    xferUI();
+    toast('Réception de « ' + d.name + ' » en cours…');
+  };
+  A.ck.onReceiveProgress = (pct, info) => {
+    const name = info && info.metadata && info.metadata.name;
+    if(!S.xferRecv) S.xferRecv = {name: name || 'fichier', pct: 0};
+    S.xferRecv.pct = pct;
+    if(name) S.xferRecv.name = name;
+    xferUI();
+  };
+  A.ck.onMessage = (bytes, cx) => {
+    const meta = (cx && cx.metadata) || {};
+    S.xferRecv = null; xferUI();
+    try{
+      const blob = bytes instanceof Blob ? bytes : new Blob([bytes]);
+      loadSource(blob, meta.name || 'fichier-transféré', blob.size);
+      toast('Fichier reçu : ' + (meta.name || 'vidéo'));
+      addSys('« ' + (meta.name || 'fichier') + ' » a été transféré en pair-à-pair. La synchro reprend.');
+    }catch(e){ toast('Erreur lors de la réception du fichier.'); }
+  };
+}
+
+function ensurePeer(id){
+  if(!S.peers.has(id)) S.peers.set(id, {name: 'Invité', fp: null, voice: false});
+  return S.peers.get(id);
+}
+function welcomePeer(id){
+  if(S.peers.has(id)) return;
+  try{ admission.activate(id); }
+  catch(_){ try{ S.room.getPeers()[id]?.close(); }catch(_){} return; }
+  ensurePeer(id);
+  recovery?.attach(id, S.room.getPeers()[id]);
+  A.me.send(meInfo(), {target: id});
+  if(S.isHost && S.mode === 'file' && hasSource()) A.st.send(state(), {target: id});
+  if(S.mic?.getAudioTracks().some(track => track.readyState === 'live')) publishStream(S.mic, id);
+  sharing.peerJoin(id);
+  // The authenticated peer's identity announcement supplies the join message.
+  recomputeHost(); renderMembers(); setStatus(); refreshUI();
+}
+function publishStream(stream, target, metadata){
+  if(!S.room || !admission) return;
+  const ids = target ? [target] : [...S.peers.keys()];
+  const admitted = ids.filter(id => S.peers.has(id) && admission.allows(id));
+  const pending = [];
+  for(const id of admitted){
+    try{
+      const results = S.room.addStream(stream, {target: id, metadata});
+      pending.push(...results);
+    }catch(error){ pending.push(Promise.reject(error)); }
+  }
+  const result = Promise.all(pending);
+  if(!metadata) result.catch(() => toast('La transmission du flux a échoué. Réessayez après reconnexion.'));
+  return result;
+}
+function meInfo(){ return {n: S.name, fp: S.fp}; }
+function recomputeHost(){
+  const ids = [S.selfId, ...S.peers.keys()].filter(Boolean).sort();
+  S.hostId = ids[0];
+  const was = S.isHost;
+  S.isHost = S.hostId === S.selfId;
+  if(S.isHost && !was && S.mode === 'file' && hasSource()) broadcast();
+  renderMembers();
+}
+
+// ---------- synchronisation de lecture ----------
+function state(){
+  return {p: !video.paused, t: video.currentTime || 0, r: video.playbackRate, ts: Date.now(), fp: S.fp, src: S.fileLabel || null};
+}
+function broadcast(){
+  if(S.isHost && S.mode === 'file' && hasSource()) A.st.send(state());
+}
+function applyState(d){
+  if(sharing.local || sharing.remote) return;
+  if(S.mode !== 'file') return;
+  if(!hasSource()){
+    S.pending = d;
+    S.hostLabel = d.src || null;
+    setOverlay(); return;
+  }
+  if(d.fp && S.fp) fpBanner.classList.toggle('show', d.fp !== S.fp);
+  const hostNow = Date.now() - (S.clockOff || 0);
+  const target = d.t + (d.p ? Math.max(0, hostNow - d.ts)/1000 * (d.r || 1) : 0);
+  if(video.paused && d.p){
+    video.currentTime = target;
+    video.play().catch(() => setOverlay());
+  }else if(!video.paused && !d.p){
+    video.pause();
+    if(Math.abs(video.currentTime - target) > .25) video.currentTime = target;
+  }else if(Math.abs(video.currentTime - target) > .4){
+    video.currentTime = target;
+  }
+}
+function checkFpMismatch(id, otherFp){
+  if(!otherFp || !S.fp || S.mode !== 'file') return;
+  if(otherFp !== S.fp) toast('Vos fichiers semblent différents — vérifiez que c\u2019est bien la même vidéo.', 5000);
+}
+
+// ---------- chargement des sources ----------
+function loadSource(blob, label, size){
+  sharing.stop();
+  if(S.objURL) URL.revokeObjectURL(S.objURL);
+  S.objURL = URL.createObjectURL(blob);
+  S.isUrl = false; S.urlFp = null;
+  S.myFile = (blob instanceof File) ? blob : (blob.file || null);
+  S.fileLabel = label;
+  video.srcObject = null;
+  video.src = S.objURL;
+  S.mode = 'file'; S.fp = null;
+  setOverlay(); refreshUI();
+}
+function loadUrl(u){
+  u = u.trim();
+  if(!/^https?:\/\//i.test(u)){ toast('Lien invalide : il doit commencer par http(s)://'); return; }
+  sharing.stop();
+  if(S.objURL) URL.revokeObjectURL(S.objURL);
+  S.objURL = null;
+  S.isUrl = true; S.urlFp = 'u|' + u;
+  S.myFile = null;
+  S.fileLabel = decodeURIComponent(u.split('/').pop() || u).slice(0, 60);
+  video.srcObject = null;
+  video.src = u;
+  S.mode = 'file'; S.fp = null;
+  setOverlay(); refreshUI();
+  if(!S.isHost) requestSync();
+}
+function requestSync(){ if(!S.isHost) A.ctl.send({a:'sync'}, {target: S.hostId}); }
+
+video.addEventListener('loadedmetadata', () => {
+  tDur.textContent = fmt(video.duration);
+  S.fp = S.isUrl ? S.urlFp : (S.myFile ? S.myFile.size + '|' + Math.round((video.duration||0)*1000) : null);
+  A.me.send(meInfo());
+  if(!S.isHost) requestSync();
+  if(S.pending){ const d = S.pending; S.pending = null; applyState(d); }
+  refreshUI();
+});
+video.addEventListener('error', () => {
+  if(video.src && !video.srcObject) toast('Lecture impossible : format non pris en charge par le navigateur (essayez MP4/H.264).');
+});
+
+// ---------- envoi de fichier P2P (Trystero gère découpage, ordre et reprises) ----------
+async function startSend(file){
+  if(!S.room) return;
+  if(S.sending) return toast('Un envoi est déjà en cours.');
+  if(S.peers.size === 0) return toast('Votre ami n\u2019est pas encore connecté au salon.');
+  S.sending = true;
+  const transfer = {name: file.name, pct: 0};
+  S.xferSend = transfer;
+  A.xf.send({name: file.name, size: file.size});
+  xferUI();
+  toast('Envoi de « ' + file.name + ' » vers ' + S.peers.size + ' pair(s)…');
+  try{
+    await A.ck.send(file, {metadata: {name: file.name, size: file.size}, onProgress: pct => {
+      if(S.xferSend === transfer) { transfer.pct = pct; xferUI(); }
+    }});
+    if(S.xferSend === transfer) toast('Fichier envoyé : ' + file.name);
+  }catch(e){ if(S.xferSend === transfer) toast('Erreur pendant l\u2019envoi du fichier.'); }
+  if(S.xferSend === transfer) { S.sending = false; S.xferSend = null; xferUI(); }
+}
+function xferUI(){
+  const snd = S.xferSend, rcv = S.xferRecv;
+  if(!snd && !rcv){ xferWrap.classList.remove('show'); return; }
+  xferWrap.classList.add('show');
+  const pct = snd ? snd.pct : rcv.pct;
+  xferFill.style.width = (Math.min(100, pct * 100)).toFixed(1) + '%';
+  const label = snd ? 'Envoi' : 'Réception';
+  const name = snd ? snd.name : rcv.name;
+  xferText.innerHTML = '<b>' + label + ' :</b> ' + esc(name) + ' — ' + Math.round(pct * 100) + ' %';
+}
+// ---------- interface : membres, chat, overlay ----------
+const CROWN = '<svg class="ico sm crown" viewBox="0 0 24 24"><path d="M3 17h18l-1.5-9-4.5 3.5L12 4 9 11.5 4.5 8z"/><path d="M5 20h14"/></svg>';
+const MICSM = '<svg class="ico sm mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg>';
+function renderMembers(){
+  memberCount.textContent = '(' + (S.peers.size + 1) + ')';
+  const chip = (name, host, mic, me) =>
+    '<span class="member' + (me ? ' me' : '') + '">' +
+    '<span class="av">' + esc((name || '?').trim()[0] || '?') + '</span>' + esc(name || 'Invité') +
+    (host ? CROWN : '') + (mic ? MICSM : '') + '</span>';
+  membersEl.innerHTML =
+    chip(S.name || 'Moi', S.isHost, !!(S.mic && S.micEnabled), true) +
+    [...S.peers.entries()].map(([id, p]) => chip(p.name, id === S.hostId, p.voice, false)).join('');
+}
+function addMsg(name, text, mine){
+  const d = document.createElement('div');
+  d.className = 'msg' + (mine ? ' mine' : '');
+  const b = document.createElement('b'); b.textContent = name;
+  const sp = document.createElement('span'); sp.textContent = text;
+  d.append(b, sp); chatLog.append(d);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+function addSys(text){
+  const d = document.createElement('div');
+  d.className = 'sys'; d.textContent = text;
+  chatLog.append(d); chatLog.scrollTop = chatLog.scrollHeight;
+}
+function setOverlay(){
+  if(S.mode === 'screen'){ overlay.style.display = 'none'; return; }
+  overlay.style.display = '';
+  const has = hasSource();
+  btnBigPlay.hidden = !(has && video.paused && S.mode === 'file');
+  if(!has){
+    ovTitle.textContent = 'Ajoutez une vidéo pour commencer';
+    ovSub.textContent = S.hostLabel
+      ? 'L\u2019hôte regarde « ' + S.hostLabel + ' ». Ouvrez le même fichier (ou demandez-lui de vous l\u2019envoyer via P2P) et la synchro reprendra automatiquement.'
+      : 'Fichier local, lien direct .mp4/.webm, transfert depuis votre ami, ou partage d\u2019écran. Vous pouvez aussi glisser-déposer un fichier ici.';
+  }else if(video.paused){
+    ovTitle.textContent = 'En pause';
+    ovSub.textContent = S.isHost
+      ? 'Vous commandez la lecture : chaque action ici est reproduite chez votre ami.'
+      : 'Lecture synchronisée sur l\u2019hôte du salon.';
+  }
+}
+function refreshUI(){
+  btnSend.disabled = !S.myFile || S.peers.size === 0;
+  const role = S.isHost ? 'Hôte — commandes diffusées à tous' : 'Invité — synchronisé sur l\u2019hôte';
+  const src = S.mode === 'screen' ? 'diffusion d\u2019onglet en direct' : (S.fileLabel || 'aucune vidéo');
+  srcBadge.innerHTML = '<b>' + esc(role) + '</b> · ' + esc(src);
+}
+function updatePlayUI(){
+  playIco.innerHTML = video.paused ? '<path d="M8 5v14l11-7z"/>' : '<path d="M7 5h4v14H7z"/><path d="M13 5h4v14h-4z"/>';
+  setOverlay();
+}
+
+// ---------- lecture / contrôles ----------
+function togglePlay(){
+  if(S.mode !== 'file' || !hasSource()) return;
+  if(video.paused){
+    video.play().catch(() => toast('Cliquez une nouvelle fois pour lancer la lecture (autorisation du navigateur).'));
+    if(!S.isHost) A.ctl.send({a:'play', t: video.currentTime}, {target: S.hostId});
+  }else{
+    video.pause();
+    if(!S.isHost) A.ctl.send({a:'pause', t: video.currentTime}, {target: S.hostId});
+  }
+}
+function nudge(sec){
+  if(S.mode !== 'file' || !hasSource()) return;
+  const t = Math.min(video.duration || 1e9, Math.max(0, video.currentTime + sec));
+  video.currentTime = t;
+  if(!S.isHost) A.ctl.send({a:'seek', t}, {target: S.hostId});
+}
+function toggleMute(){ video.muted = S.mode === 'screen' && !!sharing.local ? true : !video.muted; }
+function toggleFull(){
+  if(document.fullscreenElement) document.exitFullscreen();
+  else if(stage.requestFullscreen) stage.requestFullscreen().catch(()=>{});
+}
+on(video, 'play', () => { updatePlayUI(); if(S.isHost) broadcast(); });
+on(video, 'pause', () => { updatePlayUI(); if(S.isHost) broadcast(); });
+on(video, 'seeked', () => { if(S.isHost && S.mode === 'file') broadcast(); });
+on(video, 'ratechange', () => { if(S.isHost) broadcast(); });
+on(video, 'timeupdate', () => {
+  if(document.activeElement !== seek) seek.value = video.currentTime || 0;
+  tCur.textContent = fmt(video.currentTime);
+});
+on(video, 'volumechange', () => {
+  volIco.innerHTML = (video.muted || video.volume === 0) ? VOLICON_OFF : VOLICON_ON;
+  if(!video.muted) vol.value = video.volume;
+});
+on(video, 'click', () => S.mode === 'screen' ? resumeScreen() : togglePlay());
+on(overlay, 'click', () => { if(hasSource() && S.mode === 'file') togglePlay(); });
+on(btnBigPlay, 'click', e => { e.stopPropagation(); togglePlay(); });
+on(btnPlay, 'click', togglePlay);
+on(seek, 'input', () => { tCur.textContent = fmt(+seek.value); });
+on(seek, 'change', () => {
+  if(S.mode !== 'file' || !hasSource()) return;
+  const t = +seek.value;
+  video.currentTime = t;
+  if(!S.isHost) A.ctl.send({a:'seek', t}, {target: S.hostId});
+});
+on(btnMute, 'click', toggleMute);
+on(vol, 'input', () => { video.volume = +vol.value; video.muted = (S.mode === 'screen' && !!sharing.local) || +vol.value === 0; });
+on(btnFull, 'click', toggleFull);
+on(document, 'keydown', e => {
+  if(e.target.matches('input,textarea')) return;
+  if(e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if(e.key === 'f' || e.key === 'F') toggleFull();
+  else if(e.key === 'm' || e.key === 'M') toggleMute();
+  else if(e.key === 'ArrowRight') nudge(5);
+  else if(e.key === 'ArrowLeft') nudge(-5);
+});
+// correction périodique : l'hôte diffuse son état toutes les 2 s
+setInterval(() => { if(S.isHost && S.mode === 'file' && hasSource() && !video.paused) broadcast(); }, 2000);
+
+// ---------- sources : fichier, glisser-déposer, URL, envoi P2P ----------
+function openFile(f){
+  if(!f) return;
+  if(!/^video\//.test(f.type) && !/\.(mkv|avi|mp4|webm|mov|m4v|ts)$/i.test(f.name)){
+    toast('Ce fichier ne ressemble pas à une vidéo.'); return;
+  }
+  S.myFile = f;
+  loadSource(f, f.name, f.size);
+  if(S.peers.size > 0) toast('Vidéo chargée. Si votre ami ne l\u2019a pas, utilisez « Envoyer le fichier (P2P) ».');
+}
+on(btnFile, 'click', () => fileInput.click());
+on(fileInput, 'change', () => { openFile(fileInput.files[0]); fileInput.value = ''; });
+on(stage, 'dragover', e => { e.preventDefault(); stage.classList.add('drag'); });
+on(stage, 'dragleave', () => stage.classList.remove('drag'));
+on(stage, 'drop', e => {
+  e.preventDefault(); stage.classList.remove('drag');
+  openFile(e.dataTransfer.files[0]);
+});
+on(btnSend, 'click', () => {
+  if(!S.myFile) return toast('Ouvrez d\u2019abord votre fichier (« Fichier local » ou glisser-déposer).');
+  startSend(S.myFile);
+});
+on(urlInput, 'keydown', e => { if(e.key === 'Enter' && urlInput.value.trim()){ loadUrl(urlInput.value); urlInput.value = ''; } });
+on(fpClose, 'click', () => fpBanner.classList.remove('show'));
+
+// ---------- partage d'onglet / d'écran (façon Kosmi) ----------
+const SCREEN_KEY = 'cs_screen';
+function loadScreenOpts(){
+  try{
+    const o = qualityOptions(S.screenOpts || JSON.parse(localStorage.getItem(SCREEN_KEY) || '{}'));
+    selQuality.value = o.quality; selFps.value = String(o.fps);
+    selBitrate.value = o.bitrate; selAudio.value = o.audio ? '1' : '0';
+  }catch(_){}
+}
+function screenOptsFromUI(){
+  const o = qualityOptions({quality: selQuality.value, fps: +selFps.value, bitrate: selBitrate.value, audio: selAudio.value === '1'});
+  try{ localStorage.setItem(SCREEN_KEY, JSON.stringify(o)); }catch(_){}
+  return o;
+}
+const supportedCapture = navigator.mediaDevices?.getSupportedConstraints?.() || {};
+const quality = new VideoQuality({supported:supportedCapture, report:message => toast(message),
+  current:(pc,id) => !!admission?.allows(id) && S.room?.getPeers?.()[id] === pc &&
+    sharing.local?.stream === quality.stream && sharing.local?.granted.has(id)});
+const qualityPanel = $('#qualityPanel'), qualityStats = $('#qualityStats'), btnQuality = $('#btnQuality');
+const liveVolume = $('#liveVolume'), btnVoiceSound = $('#btnVoiceSound');
+let editingShare = null;
+function availableQualityControls(){
+  selQuality.disabled = !(supportedCapture.width && supportedCapture.height);
+  selFps.disabled = !supportedCapture.frameRate;
+  selBitrate.disabled = typeof globalThis.RTCRtpSender?.prototype.setParameters !== 'function';
+  let caps = {};
+  try { caps = quality.track?.getCapabilities?.() || {}; } catch { /* Optional capability report. */ }
+  selQuality.querySelector('[value="1440"]').disabled = selQuality.disabled ||
+    (caps.width?.max != null && caps.width.max < 2560) || (caps.height?.max != null && caps.height.max < 1440);
+}
+function playVoice(element) {
+  const stream = element.srcObject;
+  element.play().then(() => {
+    if(element.srcObject === stream) {
+      element.dataset.blocked = '0';
+      btnVoiceSound.hidden = ![...S.peers.values()].some(p => p.audioEls?.some(el => el.dataset.blocked === '1'));
+    }
+  }).catch(() => {
+    if(element.srcObject === stream) {
+      element.dataset.blocked = '1'; btnVoiceSound.hidden = false;
+    }
+  });
+}
+on(btnVoiceSound,'click', () => {
+  for(const p of S.peers.values()) for(const el of p.audioEls || []) playVoice(el);
+});
+on(btnQuality,'click', () => {
+  if(!sharing.local?.stream) return;
+  editingShare = sharing.local;
+  availableQualityControls();
+  loadScreenOpts(); selAudio.disabled = true; modalStart.textContent = 'Appliquer au direct'; modal.hidden = false;
+});
+on(liveVolume,'input', () => {
+  video.volume = +liveVolume.value;
+  video.muted = !!sharing.local || +liveVolume.value === 0;
+});
+
+function updateScreenBtn(shareOn){
+  screenTxt.textContent = shareOn ? 'Arrêter le partage' : "Partager l'écran";
+  btnScreen.classList.toggle('on', shareOn);
+  btnScreen.title = shareOn ? 'Arrêter la diffusion' : "Diffuser un onglet, une fenêtre ou l'écran (avec réglages de qualité)";
+}
+// The module owns capture/session resources; these adapters only own the player.
+let screenPlaybackEpoch = 0;
+const sharing = new ScreenShare({
+  self: () => S.selfId,
+  peers: () => [...S.peers.keys()],
+  allows: id => !!admission?.allows(id),
+  connection: id => S.room?.getPeers?.()[id],
+  send: (message, id) => A.sc.send(message, {target: id}),
+  publish: async (stream, id, metadata) => {
+    const room = S.room, pc = room?.getPeers()[id];
+    await publishStream(stream, id, metadata);
+    if(S.screenStream === stream && room === S.room && room?.getPeers()[id] === pc) quality.watch(pc,id);
+    // Late metadata completion belongs to this exact transport. It must never
+    // remove the same surviving capture's senders from a newer connection.
+    return () => {
+      if(room?.getPeers()[id] === pc) room.removeStream(stream, {target: id});
+      else if(pc && pc.signalingState !== 'closed') {
+        for(const sender of pc.getSenders()) if(stream.getTracks().includes(sender.track)) pc.removeTrack(sender);
+      }
+    };
+  },
+  unpublish: (stream, id) => {
+    if(S.room?.getPeers?.()[id]) S.room.removeStream(stream, {target: id});
+  },
+  viewLocal(stream, options){
+    S.screenStream = stream; S.screenOpts = options; S.screenPeerId = null;
+    quality.attach(stream,options);
+    showScreen(stream, true);
+    startStats();
+    if(options.audio && !stream.getAudioTracks().some(t => t.readyState === 'live'))
+      toast('Aucune piste audio capturée. Pour partager le son, arrêtez puis sélectionnez un onglet avec son.');
+  },
+  viewRemote(stream, id){
+    S.screenPeerId = id;
+    showScreen(stream, false);
+    startStats();
+  },
+  recover: session => manualAttach(session),
+  clearView: restoreAfterScreen,
+  changed(controller){
+    stage.dataset.shareState = controller.state;
+    updateScreenBtn(!!(controller.local || controller.remote));
+    btnQuality.hidden = !controller.local?.stream;
+    if(controller.remote && controller.state === 'reconnecting'){
+      statsBadge.hidden = false; statsBadge.textContent = 'Reconnexion du partage…';
+    }
+  },
+  error(kind){
+    const messages = {
+      capture: 'Partage annulé ou capture indisponible. Choisissez un onglet pour réessayer.',
+      busy: 'Un seul partage est possible. Arrêtez le partage en cours avant de changer de diffuseur.',
+      released: 'Votre ami a arrêté la réception du partage.',
+      publish: 'La transmission a échoué. Relancez le partage après reconnexion.',
+      remove: 'Le retrait du flux n’a pas pu être confirmé ; les pistes ont été arrêtées.'
+    };
+    toast(messages[kind] || 'Partage interrompu.');
+  }
+});
+function playbackAction(label){
+  btnSound.hidden = !label;
+  if(label) btnSound.textContent = label;
+}
+function showScreen(stream, local){
+  const epoch = ++screenPlaybackEpoch;
+  video.pause(); video.removeAttribute('src'); video.load();
+  video.srcObject = stream; video.playbackRate = 1;
+  S.mode = 'screen';
+  stage.classList.add('screen');
+  playbackAction(null); setOverlay(); refreshUI();
+  playScreen(video, stream, local, playbackAction,
+    () => screenPlaybackEpoch === epoch && video.srcObject === stream);
+}
+function restoreAfterScreen(){
+  ++screenPlaybackEpoch;
+  stopStats();
+  quality.clear();
+  S.screenStream = null; S.screenOpts = null; S.screenPeerId = null;
+  if(S.mode !== 'screen') return; // cancelling a pending picker preserves the file
+  video.pause(); video.srcObject = null; video.muted = false;
+  stage.classList.remove('screen');
+  playbackAction(null);
+  if(S.objURL || (S.isUrl && S.urlFp)){
+    video.src = S.objURL || S.urlFp.slice(2); S.mode = 'file';
+  }else{ video.removeAttribute('src'); video.load(); S.mode = 'none'; }
+  S.fp = S.mode === 'file'
+    ? (S.isUrl ? S.urlFp : (S.myFile ? S.myFile.size + '|' + Math.round((video.duration || 0) * 1000) : null))
+    : null;
+  setOverlay(); refreshUI(); updatePlayUI();
+}
+
+// ---------- statistiques de la piste actuellement affichée ----------
+let statsTimer = null, statsEpoch = 0, statsBusy = false, lastAudioLive = null;
+const videoStats = new VideoStats();
+function startStats(){
+  stopStats();
+  qualityPanel.hidden = false;
+  statsBadge.hidden = false;
+  statsBadge.textContent = 'Mesures indisponibles';
+  statsTimer = setInterval(refreshStats, 1000);
+  refreshStats();
+}
+function stopStats(){
+  ++statsEpoch; statsBusy = false; lastAudioLive = null; videoStats.reset();
+  clearInterval(statsTimer); statsTimer = null;
+  statsBadge.hidden = true; statsBadge.textContent = '';
+  qualityPanel.hidden = true; qualityStats.textContent = '';
+}
+async function refreshStats(){
+  if(statsBusy || !video.srcObject || S.mode !== 'screen') return;
+  statsBusy = true;
+  const epoch = statsEpoch, playbackEpoch = screenPlaybackEpoch, stream = video.srcObject;
+  const local = !!sharing.local, track = stream.getVideoTracks()[0];
+  const id = local ? [...(sharing.local?.published.keys() || [])].find(id => admission?.allows(id)) : S.screenPeerId;
+  const pc = S.room?.getPeers?.()[id];
+  const current = () => epoch === statsEpoch && playbackEpoch === screenPlaybackEpoch && video.srcObject === stream &&
+    (!pc || S.room?.getPeers?.()[id] === pc) && (!id || admission?.allows(id));
+  let sample = {};
+  try{
+    quality.prune();
+    const endpoint = local ? pc?.getSenders().find(s => s.track === track) : pc?.getReceivers().find(r => r.track === track);
+    if(endpoint && !['closed','failed','disconnected'].includes(pc.connectionState)) {
+      const report = await endpoint.getStats();
+      if(!current()) return;
+      sample = videoStats.read(report,{direction:local?'outbound':'inbound',track,endpoint,pc});
+    } else videoStats.reset();
+  } catch { if(current()) videoStats.reset(); }
+  finally { if(epoch === statsEpoch) statsBusy = false; }
+  if(!current()) return;
+  const unavailable = 'indisponible';
+  const value = (x,suffix = '') => x == null ? unavailable : `${typeof x === 'number' ? Math.round(x*10)/10 : x}${suffix}`;
+  const mb = x => x == null ? unavailable : `${(x/1e6).toFixed(2)} Mb/s`;
+  const opts = local ? quality.options : null, settings = local ? trackSettings(track) : {};
+  const encoder = local ? quality.encoder(pc) : null;
+  const audio = stream.getAudioTracks().filter(t => t.readyState === 'live');
+  if(lastAudioLive === false && audio.length && !local) resumeScreen();
+  lastAudioLive = audio.length > 0;
+  if(!audio.length) { video.muted = true; if(!local && !video.paused) playbackAction(null); }
+  if(local) video.muted = true;
+  liveVolume.value = String(video.volume); liveVolume.disabled = local;
+  btnVoiceSound.hidden = ![...S.peers.values()].some(p => p.audioEls?.some(el => el.dataset.blocked === '1'));
+  const requested = opts ? `${opts.quality}p / ${opts.fps} img/s` : unavailable;
+  const target = opts ? (opts.bitrate === 'auto' ? 'Auto WebRTC (sans plafond applicatif)' : `${opts.bitrate} Mb/s (plafond demandé)`) : unavailable;
+  qualityStats.textContent = [
+    `Rôle : ${local ? 'diffuseur' : 'spectateur'} · partage : ${sharing.state}`,
+    `Résolution / FPS demandés : ${requested}`,
+    `Capture réelle : ${dimensions(settings) || unavailable} / ${value(settings.frameRate,' img/s')}`,
+    `Contraintes de capture : ${local ? quality.captureStatus || unavailable : unavailable}`,
+    `Résolution ${local ? 'envoyée' : 'reçue'} : ${sample.resolution || unavailable} / ${value(sample.fps,' img/s')}`,
+    `Débit cible : ${target}`,
+    `Paramètres d’encodage : ${encoder?.status || unavailable} · plafond relu : ${encoder?.status === 'acceptés' ? (encoder.cap == null ? 'aucun' : mb(encoder.cap)) : unavailable}`,
+    `Débit vidéo effectif : ${mb(sample.bitrate)} · codec négocié : ${sample.codec || unavailable}`,
+    `Paquets perdus ${local ? '(retour RTCP distant)' : '(réception locale)'} : ${value(sample.packetsLost)}`,
+    `RTT de la paire ICE active : ${value(sample.rtt,' ms')}`,
+    `Connexion : ${pc?.connectionState || unavailable} · ICE : ${pc?.iceConnectionState || unavailable}`,
+    `Limitation WebRTC : ${sample.limitation || unavailable} · adaptation : native`,
+    `Images encodées / envoyées : ${value(sample.framesEncoded)} / ${value(sample.framesSent)}`,
+    `Images reçues / décodées / perdues : ${value(sample.framesReceived)} / ${value(sample.framesDecoded)} / ${value(sample.framesDropped)} · gels cumulés : ${value(sample.freezes)}`,
+    `Audio du partage : ${audio.length ? (audio.some(t=>!t.enabled || t.muted) ? 'piste présente, désactivée ou temporairement muette' : 'piste présente (ne prouve pas un son audible)') : 'aucune piste active'}`,
+    `Micro local : ${S.mic?.getAudioTracks().some(t=>t.readyState==='live' && t.enabled) ? 'actif, flux séparé' : 'inactif'} · lecture locale : ${video.muted ? 'muette' : 'son activé'} · volume : ${Math.round(video.volume*100)} %`
+  ].join('\n');
+  statsBadge.textContent = `${sample.resolution || unavailable} · ${value(sample.fps,' img/s')} · ${mb(sample.bitrate)} · RTT ICE ${value(sample.rtt,' ms')}`;
+}
+
+// ---------- côté hôte : dialog de réglages puis capture ----------
+function manualAttach(session){
+  if(sharing.remote !== session || session.stream || !admission?.allows(session.peer)) return;
+  const pc = S.room?.getPeers?.()[session.peer];
+  if(!pc || !session.media) return;
+  const tracks = screenReceiverTracks(pc, session.media);
+  if(!tracks) return;
+  sharing.receiveStream(new MediaStream(tracks), session.peer,
+    {kind: 'screen', session: session.id, seq: session.seq});
+}
+function openShareModal(){
+  if(!S.room){ toast('Connectez-vous d’abord au salon.'); return; }
+  if(sharing.local || sharing.remote){ sharing.stop(); return; }
+  loadScreenOpts();
+  editingShare = null;
+  selAudio.disabled = false; modalStart.textContent = 'Lancer le partage';
+  availableQualityControls();
+  modal.hidden = false;
+}
+async function launchShare(){
+  if(modal.hidden || sharing.remote) return;
+  if(editingShare && (sharing.local !== editingShare || !editingShare.stream)) {
+    modal.hidden = true; toast('Ce partage est terminé. Démarrez un nouveau partage pour capturer une source.'); return;
+  }
+  const o = screenOptsFromUI();
+  modal.hidden = true;
+  if(sharing.local?.stream) {
+    S.screenOpts = o;
+    await quality.update(o); refreshStats();
+    return;
+  }
+  if(sharing.local) return;
+  await sharing.start(() => navigator.mediaDevices.getDisplayMedia(captureOptions(o,supportedCapture)), o);
+}
+async function resumeScreen(){
+  const stream = video.srcObject, epoch = screenPlaybackEpoch;
+  if(S.mode !== 'screen' || !stream) return;
+  video.muted = !!sharing.local || !stream.getAudioTracks().some(t=>t.readyState==='live') || video.volume === 0;
+  try{
+    await video.play();
+    if(epoch === screenPlaybackEpoch) playbackAction(null);
+  }catch(_){
+    if(epoch === screenPlaybackEpoch) playbackAction('Lire le direct');
+  }
+}
+on(btnScreen, 'click', openShareModal);
+on(modalCancel, 'click', () => { modal.hidden = true; });
+on(modal, 'click', e => { if(e.target === modal) modal.hidden = true; });
+on(modalStart, 'click', launchShare);
+on(btnSound, 'click', resumeScreen);
+on(btnLiveFull, 'click', toggleFull);
+on(document, 'keydown', e => { if(e.key === 'Escape' && !modal.hidden) modal.hidden = true; });
+on(window, 'pagehide', () => {
+  if(sharing.local) sharing.stop();
+  else sharing.clearRemote();
+});
+on(document, 'visibilitychange', () => { // reprise automatique au retour sur l'onglet
+  if(!document.hidden && S.mode === 'screen' && video.paused) resumeScreen();
+});
+
+// ---------- micro (audio conversation) ----------
+async function toggleMic(){
+  if(!S.room) return toast('Ouvrez d’abord votre salon.');
+  try{
+    if(!S.mic){
+      S.mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+      S.micEnabled = true;
+      publishStream(S.mic);
+      toast('Micro activé — vos amis vous entendent.');
+    }else{
+      S.micEnabled = !S.micEnabled;
+      S.mic.getAudioTracks().forEach(t => t.enabled = S.micEnabled);
+    }
+  }catch(e){ toast('Accès au micro refusé ou indisponible.'); return; }
+  btnMic.classList.toggle('on', S.mic && S.micEnabled);
+  micIco.innerHTML = (S.mic && S.micEnabled) ? MICICON_ON : MICICON_OFF;
+  renderMembers();
+}
+on(btnMic, 'click', toggleMic);
+
+// ---------- chat ----------
+function sendChat(){
+  const t = chatInput.value.trim();
+  if(!t || !S.room) return;
+  A.ch.send({m: t});
+  addMsg(S.name, t, true);
+  chatInput.value = '';
+}
+on(chatInput, 'keydown', e => { if(e.key === 'Enter') sendChat(); });
+on($('#chatSend'), 'click', sendChat);
+
+// ---------- salon : lien, départ ----------
+function roomURL(){ return makeLink(location.href, S.roomCode); }
+on($('#btnCopy'), 'click', async () => {
+  try{
+    await navigator.clipboard.writeText(roomURL());
+    toast('Lien d\u2019invitation copié — envoyez-le à votre ami !');
+  }catch(e){
+    const i = document.createElement('input');
+    i.value = roomURL(); document.body.append(i); i.select();
+    try{
+      if(!document.execCommand('copy')) throw new Error('copy');
+      toast('Lien d\u2019invitation copié !');
+    }
+    catch(e2){ toast('Copie impossible. Copiez le lien depuis la barre d’adresse.', 8000); }
+    i.remove();
+  }
+});
+on($('#btnLeave'), 'click', () => {
+  recovery?.close();
+  if(sharing.local) sharing.stop(); else sharing.clearRemote(false);
+  S.mic?.getTracks().forEach(track => track.stop());
+  try{ S.room && S.room.leave(); }catch(_){}
+  unlockRoom?.();
+  location.hash = ''; location.reload();
+});
+on(window, 'beforeunload', () => {
+  recovery?.close();
+  if(sharing.local) sharing.stop(); else sharing.clearRemote(false);
+  S.mic?.getTracks().forEach(track => track.stop());
+  try{ S.room && S.room.leave(); }catch(_){} unlockRoom?.();
+});
+
+// ---------- démarrage ----------
+const nameInput = $('#nameInput'), codeInput = $('#codeInput');
+nameInput.value = S.name;
+on(nameInput, 'input', () => {
+  S.name = nameInput.value.trim() || randName();
+  localStorage.setItem('cs_name', S.name);
+  if(S.room) A.me.send(meInfo());
+  renderMembers();
+});
+on($('#btnCreate'), 'click', async () => {
+  if(starting || S.room) return;
+  try{ identity = await getIdentity(); const room = await newRoom(identity); await start(room.token); }
+  catch(e){ toast(accessMessage(e), 9000); }
+});
+on($('#btnJoin'), 'click', () => {
+  const parsed = readLink(codeInput.value, location.href);
+  if(parsed.kind !== 'secure') return explainLink(parsed);
+  start(parsed.token);
+});
+on(codeInput, 'keydown', e => { if(e.key === 'Enter') $('#btnJoin').click(); });
+on(nameInput, 'keydown', e => { if(e.key === 'Enter') codeInput.focus(); });
+function explainLink(parsed){
+  if(parsed.kind === 'legacy') toast('Ancien lien non sécurisé : créez un nouveau salon, puis partagez son nouveau lien avec votre ami. L’ancien salon n’est pas rejoint.', 12000);
+  else if(parsed.kind !== 'empty') toast('Lien de salon invalide ou incomplet. Demandez le lien privé complet à votre ami.', 9000);
+  else toast('Collez le lien privé du salon ou créez-en un.');
+}
+const hashRoom = readLink(location.hash);
+if(hashRoom.kind === 'secure') start(hashRoom.token);
+else if(location.hash) explainLink(hashRoom);
+on(window, 'hashchange', () => {
+  const next = readLink(location.hash);
+  if(S.room || starting){
+    if(next.kind === 'secure' && next.token !== S.roomCode) toast('Quittez d’abord ce salon pour en ouvrir un autre.');
+    return;
+  }
+  if(next.kind === 'secure') start(next.token);
+  else if(location.hash) explainLink(next);
+});
+renderMembers(); refreshUI(); setOverlay();
+
+// ---------- identité : sauvegarde chiffrée, restauration et remplacement ----------
+const identityDialog = $('#identityDialog'), identityResult = $('#identityResult');
+let identityBusy = false;
+document.querySelectorAll('.identityBtn').forEach(button => on(button, 'click', () => {
+  identityResult.textContent = ''; $('#backupPassword').value = '';
+  $('#participantReplace').disabled = !admission;
+  identityDialog.showModal();
+}));
+on($('#identityClose'), 'click', () => identityDialog.close());
+on(identityDialog, 'close', () => { $('#backupPassword').value = ''; identityResult.textContent = ''; });
+async function identityTask(task){
+  if(identityBusy || starting) return;
+  identityBusy = true; identityResult.textContent = 'Opération en cours…';
+  try{ await task(); }
+  catch(error){ identityResult.textContent = accessMessage(error); }
+  finally{ identityBusy = false; $('#backupPassword').value = ''; }
+}
+on($('#backupSave'), 'click', () => identityTask(async () => {
+  const current = await getIdentity();
+  const text = await encryptBackup(current, await getRooms(), $('#backupPassword').value);
+  const url = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
+  const anchor = document.createElement('a');
+  anchor.href = url; anchor.download = 'cinesync-identite-chiffree.json';
+  document.body.append(anchor); anchor.click(); anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  identityResult.textContent = 'Sauvegarde chiffrée téléchargée. Conservez le fichier et son mot de passe séparément. Renouvelez-la après un changement d’accès.';
+}));
+on($('#backupRestore'), 'click', () => { if(!identityBusy) $('#backupFile').click(); });
+on($('#backupFile'), 'change', () => identityTask(async () => {
+  const file = $('#backupFile').files[0]; $('#backupFile').value = '';
+  if(!file) return;
+  if(file.size > 4 * 1024 * 1024) throw new AccessError('invalid-backup');
+  const backup = await decryptBackup(await file.text(), $('#backupPassword').value);
+  if(!confirm('Restaurer cette identité dans ce navigateur ? Elle remplacera l’identité locale actuelle. Sauvegardez cette dernière avant de continuer.')) { identityResult.textContent = 'Restauration annulée.'; return; }
+  if(admission?.active || admission?.pending) throw new AccessError('participant-active');
+  if(S.room){
+    recovery?.close(); sharing.stop();
+    await S.room.leave(); S.room = null; admission = null;
+    unlockRoom?.(); unlockRoom = null;
+  }
+  await restoreVault(backup);
+  identityResult.textContent = 'Identité restaurée. Réouverture du salon…';
+  location.reload();
+}));
+on($('#deviceCopy'), 'click', () => identityTask(async () => {
+  const code = deviceCode(await getIdentity());
+  try{ await navigator.clipboard.writeText(code); identityResult.textContent = 'Code public copié. Transmettez-le au participant restant par votre canal habituel.'; }
+  catch(_){ identityResult.textContent = 'Copiez ce code public : ' + code; }
+}));
+on($('#participantReplace'), 'click', () => identityTask(async () => {
+  if(!admission) throw new AccessError('replacement-denied');
+  if(admission.active || admission.pending) throw new AccessError('participant-active');
+  const code = prompt('Collez le code public du nouveau navigateur, reçu directement de votre partenaire.');
+  if(code == null){ identityResult.textContent = 'Remplacement annulé.'; return; }
+  const key = await readDeviceCode(code.trim());
+  const fingerprint = (await digest(['cinesync-device-v1', key])).slice(0, 16);
+  if(!confirm('Vérifiez ce code avec votre partenaire :\n' + code.trim() + '\n\nRepère : ' + fingerprint + '\n\nAutoriser ce navigateur et révoquer l’ancien accès ? Le lien permanent restera identique.')) { identityResult.textContent = 'Remplacement annulé.'; return; }
+  await admission.replace(key);
+  identityResult.textContent = 'Ancien accès révoqué sur ce navigateur. Le nouvel appareil peut ouvrir le lien permanent. Refaites une sauvegarde. Ne réutilisez pas une ancienne sauvegarde pour rétablir l’accès révoqué.';
+}));
+</script>
+</body>
+</html>
