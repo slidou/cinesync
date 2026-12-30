@@ -1,5 +1,7 @@
 # CinéSync
 
+> **Développement en pause.** Le site reste accessible dans sa version actuelle. Aucune reprise n’est prévue pour le moment.
+
 CinéSync est un salon vidéo privé à deux, sans compte ni serveur applicatif.
 
 [Ouvrir CinéSync](https://slidou.github.io/cinesync/)
