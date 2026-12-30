@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>CinéSync — Regardez ensemble, sans perte</title>
-<meta name="description" content="Regardez les mêmes vidéos en synchronisation parfaite avec vos amis, en qualité d'origine (1080p, 4K…), sans compression : pair-à-pair, sans serveur. Idéal pour GitHub Pages."/>
+<title>CinéSync — Regardez ensemble</title>
+<meta name="description" content="Un salon vidéo privé à deux : fichiers locaux synchronisés, discussion et partage d’onglet en direct, en pair-à-pair." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='1' stop-color='%23ff5c9d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Cpath d='M40 30v40l30-20z' fill='white'/%3E%3C/svg%3E"/>
 <style>
 :root{
@@ -179,14 +179,130 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
   #srcBadge{margin-left:0;width:100%}
 }
 </style>
+<style id="desktopLayout">
+/* Desktop shell. Theme tokens leave room for later backgrounds, banners and accents. */
+:root{--chat-width:350px;--room-surface:#10121b;--room-background:var(--bg);--room-accent:var(--acc1)}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--acc1);outline-offset:4px}
+.sourceMenu{position:relative}
+.sourceMenu summary,.diagnostics summary{display:inline-flex;align-items:center;gap:8px}
+.sourceOptions{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--room-surface);box-shadow:0 16px 50px #0008;position:absolute;bottom:calc(100% + 12px);left:0;width:340px;max-width:calc(100vw - 40px);z-index:25}
+.sourceOptions .btn{justify-content:flex-start}
+.sourceOptions label{font-size:14px;color:var(--muted)}
+.sourceOptions #urlInput{width:100%;min-width:0;margin-top:6px}
+.sourceOptions p{font-size:13px;color:var(--muted)}
+.diagnostics{position:relative;flex-shrink:0}
+.diagnosticBody{position:absolute;bottom:calc(100% + 12px);right:0;width:580px;max-width:calc(100vw - 40px);max-height:65vh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--room-surface);box-shadow:0 16px 50px #0008;z-index:26;font-size:14px}
+.diagnosticBody h3{font-size:16px;margin-bottom:12px}
+.diagnosticBody pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;margin:12px 0}
+.diagnosticBody p{color:var(--muted);margin-top:12px}
+.diagnosticBody label{display:flex;align-items:center;gap:12px}
+.diagnosticBody .pillLive{display:block;border-radius:8px;white-space:normal}
+.chatHead{border-bottom:1px solid var(--line);padding-bottom:14px}
+.chatHead h2{font-size:16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.chatHead h2 span{font-size:13px;font-weight:500;color:var(--muted)}
+.chatHint{font-size:13px;color:var(--muted);margin-top:10px}
+#chatInput{min-width:0}
+#emptyShare{padding:14px 22px;font-size:16px;margin-top:8px}
+#emptyMark{color:var(--muted);margin-bottom:8px}
+#btnCinema{display:none}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#playerControls{position:absolute;inset:auto 0 0;z-index:12;display:flex;flex-direction:column;gap:10px;padding:42px 16px 14px;background:linear-gradient(transparent,rgba(0,0,0,.8) 45%,rgba(0,0,0,.94));opacity:0;pointer-events:none;transition:opacity .16s ease}
+#stage.controls-visible #playerControls,#stage:focus-within #playerControls,#stage:has(details[open]) #playerControls{opacity:1;pointer-events:auto}
+#stage:not(.controls-visible):not(:focus-within):not(:has(details[open])) #playerControls *{pointer-events:none}
+#playerControls #ctrl{position:static;background:none;opacity:1;padding:0;transition:none}
+#playerControls #liveBar{position:static;opacity:1;pointer-events:auto;min-height:36px}
+#playerControls .srcBar{background:none;border:0;border-radius:0;padding:0;min-height:36px;gap:8px;flex-wrap:nowrap}
+#playerControls .btn{padding:7px 10px;border-radius:8px;font-size:14px;background:rgba(28,30,39,.85);box-shadow:none}
+#playerControls #btnScreen{background:rgba(248,113,113,.15);border:1px solid #f8717155;color:#fca5a5}
+#playerControls #btnScreen:not(.on){display:none}
+#stage.screen #menuShare{display:none}
+#playerControls #liveVolumeLabel{font-size:14px;display:flex;align-items:center;gap:8px}
+#liveVolume{width:90px}
+#liveVolume:disabled{opacity:.45;cursor:default}
+#playerControls .sourceOptions,#playerControls .diagnosticBody{max-height:min(65vh,calc(100dvh - 160px));overflow:auto}
+#playerControls #btnSound:not([hidden]){color:#fff;border-color:var(--acc1)}
+#btnFull,#btnLiveFull{margin-left:auto}
+.fullscreenMenu{position:relative;flex-shrink:0}
+.fullscreenOptions{position:absolute;right:0;bottom:calc(100% + 12px);width:min(320px,calc(100vw - 32px));max-height:calc(100dvh - 110px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--room-surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 50px #0008}
+.fullscreenOptions>details>summary,.fullscreenOptions>#btnCinema{width:100%;justify-content:flex-start}
+.fullscreenOptions .sourceOptions,.fullscreenOptions .diagnosticBody{position:static;width:100%;max-width:100%;max-height:none!important;margin-top:10px;box-shadow:none;padding:12px}
+.fullscreenOptions .sourceOptions .btn{white-space:normal}
+#stage:fullscreen #playerControls{flex-direction:row;align-items:center;padding-top:36px}
+#stage:fullscreen #ctrl,#stage:fullscreen #liveBar{flex:1;min-width:0}
+#stage:fullscreen .srcBar{display:flex;flex:0 0 auto;min-height:0}
+#stage:fullscreen #srcBadge{display:none}
+#stage:fullscreen #fullscreenMenu[open]>summary{background:var(--panel2)}
+@media (min-width:961px){
+  body:has(#room:not([hidden])){overflow:hidden}
+  #room{height:100dvh;min-height:0;background:var(--room-background)}
+  #room>header{height:58px;min-height:58px;padding:0 18px;flex-wrap:nowrap;position:relative;gap:10px;background:var(--room-surface)}
+  #room>header .btn{padding:7px 10px;font-size:14px;border-radius:8px}
+  #room>header .logo{margin-right:10px}
+  #roomPill{font:600 12px/1.5 system-ui;letter-spacing:0;padding:5px 9px}
+  #statusPill{min-width:0;max-width:clamp(130px,23vw,350px);padding:5px 9px;font-size:13px}
+  #statusTxt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .main{flex:1;min-height:0;max-width:none;margin:0;gap:0;padding:0;grid-template-columns:minmax(0,1fr) var(--chat-width);align-items:stretch}
+  .stageCol{min-height:0;gap:0;position:relative;padding:0}
+  #stage{flex:1;min-height:0;aspect-ratio:auto;max-height:none;border:0;border-radius:0;box-shadow:none}
+  #overlay{background:radial-gradient(ellipse at center,rgba(27,29,44,.65),rgba(7,8,13,.96));gap:12px}
+  #overlay h3{font-size:clamp(22px,2vw,30px);font-weight:650;letter-spacing:-.6px}
+  #overlay p{font-size:15px;max-width:440px;line-height:1.7}
+  #stage.has-source #overlay{background:linear-gradient(transparent 50%,#0005)}
+  #stage.has-source #ovSub,#stage.has-source #ovTitle{display:none}
+  #stage:not(.has-source) #ctrl{display:none}
+  #srcBadge{flex:1;min-width:0;display:block;margin:0 8px;font-size:13px}
+  #srcBadge b{display:none}
+  #srcBadge .sourceSeparator{display:none}
+  #btnCinema{display:inline-flex}
+  .diagnostics summary{color:var(--muted)}
+  .diagnostics[open] summary,.sourceMenu[open] summary{background:var(--panel2);color:var(--text)}
+  .side{min-height:0;height:100%;gap:0;border-left:1px solid var(--line);background:var(--room-surface)}
+  #chatPanel{min-height:0;border:0;border-radius:0;background:none;padding:20px 18px 16px;gap:0;overflow:hidden}
+  .chatHead{flex-shrink:0}
+  #members{gap:6px;max-height:102px;overflow:auto}
+  .member{min-width:0;max-width:100%;font-size:13px;overflow-wrap:anywhere}
+  #chatLog{min-height:0;max-height:none;flex:1;padding:18px 2px;gap:12px;overscroll-behavior:contain;scrollbar-gutter:stable}
+  .msg{font-size:14px;padding:10px 12px;flex-shrink:0}
+  .msg b{font-size:12px;margin-bottom:4px}
+  .sys{font-size:13px;flex-shrink:0}
+  .chatRow{flex-shrink:0;margin:0;padding-top:12px;border-top:1px solid var(--line)}
+  #chatInput{font-size:14px;padding:11px 12px}
+  .chatRow .btn{background:var(--room-accent)}
+  #fpBanner{position:absolute;top:28px;left:28px;right:28px;z-index:8;box-shadow:0 8px 30px #0006;background:#332b16}
+  #xferWrap{position:absolute;bottom:80px;left:28px;right:28px;z-index:8;background:var(--room-surface)}
+  #room.cinema .main{grid-template-columns:minmax(0,1fr)}
+  #room.cinema .side{display:none}
+  #room.cinema .stageCol{padding:0}
+  #room.cinema>header{background:var(--bg);border-color:transparent}
+  #room.cinema #stage{border-color:transparent}
+  #room.cinema #btnCinema{opacity:1}
+  body:has(#room:not([hidden])) #toasts{bottom:132px;left:calc((100vw - var(--chat-width))/2)}
+  body:has(#room.cinema:not([hidden])) #toasts{left:50%}
+  #stage:fullscreen{border:0;border-radius:0}
+}
+@media (min-width:961px) and (max-width:1150px){
+  :root{--chat-width:320px}
+  #room>header{padding:0 12px;gap:6px}
+  #room>header .logo{margin-right:0}
+  #playerControls{padding:36px 12px 12px;gap:8px}
+  #playerControls .srcBar{gap:5px}
+  #playerControls .btn{padding:7px 8px;font-size:13px}
+  #srcBadge{margin:0 2px}
+  #chatPanel{padding:16px 14px}
+}
+@media (prefers-reduced-motion:reduce){#room *,#room *::before{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="./customization.css"/>
 </head>
 <body>
 
 <!-- ================= ACCUEIL ================= -->
 <section id="landing">
   <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>CinéSync</div>
-  <h1>Regardez ensemble, à des kilomètres.<br/><span class="g">Qualité d'origine, zéro compression.</span></h1>
-  <p class="sub">La vidéo est lue en local chez chacun (ou envoyée en direct de PC à PC) : jamais de réencodage, donc du vrai 1080p — voire 4K — sans aucune perte. Seuls les ordres « lecture / pause / avance » circulent.</p>
+  <h1>Regardez ensemble, à des kilomètres.<br/><span class="g">Un salon privé, à deux.</span></h1>
+  <p class="sub">Synchronisez vos fichiers en qualité d’origine ou partagez un onglet en direct. Retrouvez votre partenaire, votre chat et votre ambiance, sans créer de compte.</p>
 
   <div id="joinCard" class="card">
     <div class="field">
@@ -206,9 +322,9 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
   </div>
 
   <div class="modes">
-    <div class="mode"><div class="mi"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><b>Même fichier des deux côtés</b><span>Chacun ouvre sa copie du film. Lecture parfaitement synchronisée, qualité 100 % intacte. Recommandé.</span></div>
+    <div class="mode"><div class="mi"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><b>Même fichier des deux côtés</b><span>Chacun ouvre sa propre copie. Lecture synchronisée sans réencodage. Recommandé.</span></div>
     <div class="mode"><div class="mi"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div><b>Transfert direct (P2P)</b><span>Un seul a le fichier ? Il est envoyé de PC à PC via le navigateur, sans serveur et sans compression.</span></div>
-    <div class="mode"><div class="mi"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg></div><b>Partage d'onglet — comme Kosmi</b><span>Diffusez l'onglet de votre choix (YouTube, série, jeu…) : résolution, 30/60 images/s, débit et son réglables, qualité affichée en direct.</span></div>
+    <div class="mode"><div class="mi"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg></div><b>Partage d’onglet en direct</b><span>Diffusez un onglet autorisé : résolution, images/s, débit et son selon la source et le réseau.</span></div>
   </div>
 </section>
 
@@ -217,63 +333,59 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
   <header>
     <div class="logo"><span class="mark"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>CinéSync</div>
     <span class="pill" id="roomPill" title="Salon privé">SALON</span>
-    <button class="btn icon" id="btnCopy" title="Copier le lien d'invitation"><svg class="ico sm" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-    <span class="pill wait" id="statusPill"><span class="dot"></span><span id="statusTxt">Connexion…</span></span>
+    <button class="btn icon" id="btnCopy" title="Copier le lien d'invitation" aria-label="Copier le lien d'invitation"><svg class="ico sm" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+    <span class="pill wait" id="statusPill" role="status"><span class="dot"></span><span id="statusTxt">Connexion…</span></span>
     <span class="spacer"></span>
-    <button class="btn icon" id="btnMic" title="Activer / couper le micro"><svg class="ico" viewBox="0 0 24 24" id="micIco"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg></button>
-    <button class="btn" id="btnVoiceSound" hidden>Activer les micros reçus</button>
+    <button class="btn icon" id="btnMic" aria-pressed="false" title="Activer / couper le micro" aria-label="Activer / couper le micro"><svg class="ico" viewBox="0 0 24 24" id="micIco"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg></button>
+    <button class="btn" id="btnVoiceSound" title="Activer les micros reçus" hidden>Écouter</button>
+    <button class="btn" id="btnCustomize" type="button" aria-haspopup="dialog" title="Personnaliser le salon" aria-label="Personnaliser le salon">Personnaliser</button>
     <button class="btn identityBtn" type="button">Identité et accès</button>
     <button class="btn danger" id="btnLeave">Quitter</button>
   </header>
 
   <div class="main">
     <div class="stageCol">
-      <div id="stage">
+      <div id="stage" role="region" aria-label="Lecteur vidéo">
         <video id="video" playsinline></video>
+        <img id="roomBanner" alt="" hidden/>
         <div id="overlay">
-          <button class="big" id="btnBigPlay" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-          <h3 id="ovTitle">Ajoutez une vidéo pour commencer</h3>
-          <p id="ovSub">Fichier local, lien direct .mp4/.webm, transfert depuis votre ami, ou partage d'écran. Vous pouvez aussi glisser-déposer un fichier ici.</p>
+          <svg id="emptyMark" class="ico lg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M10 8l5 2-5 3z"/></svg>
+          <button class="big" id="btnBigPlay" aria-label="Reprendre la lecture" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+          <h3 id="ovTitle">Votre séance commence ici</h3>
+          <p id="ovSub">Partagez un onglet et regardez ensemble. Pour un fichier ou un lien vidéo, ouvrez « Autres sources ».</p>
+          <button class="btn primary" id="emptyShare">Partager un onglet</button>
         </div>
-        <div id="ctrl">
+        <div id="playerControls" aria-label="Commandes du lecteur">
+        <div id="ctrl" role="group" aria-label="Lecture du fichier">
           <button class="btn" id="btnPlay" title="Lecture / pause (espace)">
             <svg class="ico" viewBox="0 0 24 24" id="playIco" style="fill:currentColor;stroke:none"><path d="M8 5v14l11-7z"/></svg>
           </button>
           <span id="tCur">0:00</span>
-          <input type="range" id="seek" min="0" max="100" step="0.1" value="0"/>
+          <input type="range" id="seek" aria-label="Position de lecture" min="0" max="100" step="0.1" value="0"/>
           <span id="tDur">0:00</span>
           <button class="btn" id="btnMute" title="Muet (m)">
             <svg class="ico" viewBox="0 0 24 24" id="volIco"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
           </button>
-          <input type="range" id="vol" min="0" max="1" step="0.02" value="1"/>
+          <input type="range" id="vol" aria-label="Volume du fichier" min="0" max="1" step="0.02" value="1"/>
           <button class="btn" id="btnFull" title="Plein écran (f)">
             <svg class="ico" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
           </button>
         </div>
-        <div id="liveBar">
+        <div id="liveBar" role="group" aria-label="Commandes du direct">
           <span class="pillLive"><span id="liveDot"></span>DIRECT</span>
-          <span class="pillLive" id="statsBadge" hidden></span>
-          <span class="spacer"></span>
+          <label id="liveVolumeLabel" title="L’aperçu du diffuseur reste muet" hidden>Volume <input id="liveVolume" aria-label="Volume du direct" type="range" min="0" max="1" step="0.02" value="1"/></label>
           <button class="btn" id="btnQuality" hidden>Qualité</button>
           <button class="btn" id="btnSound" title="Activer le son du partage" hidden><svg class="ico sm" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
           <button class="btn" id="btnLiveFull" title="Plein écran (f)"><svg class="ico sm" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
         </div>
-      </div>
-
-      <details id="qualityPanel" class="card" hidden style="padding:12px;margin-top:10px;font-size:14px">
-        <summary>Diagnostic vidéo / audio</summary>
-        <pre id="qualityStats" style="white-space:pre-wrap;font:inherit;line-height:1.6"></pre>
-        <label>Volume du direct <input id="liveVolume" type="range" min="0" max="1" step="0.02" value="1"/></label>
-        <p>Le RTT ICE est un aller-retour réseau, pas la latence totale du direct. L’aperçu local reste muet. Un casque réduit les retours acoustiques du micro.</p>
-      </details>
-
-      <div class="banner" id="fpBanner">
-        <svg class="ico sm" style="flex-shrink:0;margin-top:2px" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <span>Attention : votre fichier ne semble pas être le même que celui de l'hôte (taille ou durée différente). Chargez la bonne vidéo pour rester synchro.</span>
-        <button id="fpClose" title="Fermer"><svg class="ico sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-      </div>
-
-      <div class="srcBar">
+      <div class="srcBar" role="group" aria-label="Salon et sources">
+        <button class="btn primary" id="btnScreen" title="Diffuser un onglet, une fenêtre ou l'écran (avec réglages de qualité)">
+          <svg class="ico sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg><span id="screenTxt">Partager un onglet</span>
+        </button>
+        <details id="sourceMenu" class="sourceMenu">
+          <summary class="btn" aria-controls="sourceOptions">Autres sources <svg class="ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></summary>
+          <div id="sourceOptions" class="sourceOptions">
+        <button class="btn" id="menuShare">Partager un onglet</button>
         <button class="btn" id="btnFile" title="Ouvrir un fichier vidéo local">
           <svg class="ico sm" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Fichier local
         </button>
@@ -281,31 +393,54 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
         <button class="btn" id="btnSend" title="Envoyer mon fichier à tout le monde via le navigateur (P2P)">
           <svg class="ico sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Envoyer le fichier (P2P)
         </button>
-        <span class="sep"></span>
-        <svg class="ico sm" style="color:var(--muted);flex-shrink:0" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a15.3 15.3 0 0 1 0 18a15.3 15.3 0 0 1 0-18z"/></svg>
-        <input id="urlInput" placeholder="Coller un lien vidéo direct (.mp4, .webm) puis Entrée"/>
-        <span class="sep"></span>
-        <button class="btn" id="btnScreen" title="Diffuser un onglet, une fenêtre ou l'écran (avec réglages de qualité)">
-          <svg class="ico sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg><span id="screenTxt">Partager l'écran</span>
-        </button>
+        <p>Pour l’envoi P2P, ouvrez un fichier local et attendez la connexion de votre ami.</p>
+        <label for="urlInput">Lien vidéo direct<input id="urlInput" type="url" placeholder="https://…/video.mp4"/></label>
+        <button class="btn" id="btnLoadUrl">Charger le lien vidéo</button>
+        <p>MP4 ou WebM. Vous pouvez aussi déposer un fichier sur le lecteur.</p>
+          </div>
+        </details>
         <span id="srcBadge"></span>
+        <button class="btn" id="btnCinema" aria-pressed="false" aria-controls="chatSidebar" title="Agrandir la vidéo et replier le chat">Mode cinéma</button>
+        <details id="qualityPanel" class="diagnostics">
+          <summary class="btn" title="Diagnostic vidéo / audio" aria-controls="diagnosticBody">Diagnostics</summary>
+          <div id="diagnosticBody" class="diagnosticBody">
+            <h3>Diagnostic vidéo / audio</h3>
+            <p id="diagnosticStatus"></p>
+            <span class="pillLive" id="statsBadge" hidden></span>
+            <pre id="qualityStats">Les mesures vidéo et audio seront disponibles pendant un partage d’onglet.</pre>
+            <p>Le RTT ICE est un aller-retour réseau, pas la latence totale du direct. L’aperçu local reste muet. Un casque réduit les retours acoustiques du micro.</p>
+          </div>
+        </details>
+        <details id="fullscreenMenu" class="fullscreenMenu" hidden>
+          <summary class="btn" title="Options du lecteur" aria-label="Options du lecteur" aria-controls="fullscreenOptions"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></summary>
+          <div id="fullscreenOptions" class="fullscreenOptions"></div>
+        </details>
+      </div>
+        </div>
+
+      <div class="banner" id="fpBanner">
+        <svg class="ico sm" style="flex-shrink:0;margin-top:2px" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Attention : votre fichier ne semble pas être le même que celui de l'hôte (taille ou durée différente). Chargez la bonne vidéo pour rester synchro.</span>
+        <button id="fpClose" title="Fermer"><svg class="ico sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
 
       <div id="xferWrap">
         <div id="xferText"></div>
         <div class="bar"><div id="xferFill"></div></div>
       </div>
+      </div>
     </div>
 
-    <aside class="side">
-      <div class="panel">
-        <h4><svg class="ico sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>Membres <span id="memberCount">(1)</span></h4>
-        <div id="members"></div>
-      </div>
+    <aside class="side" id="chatSidebar" aria-label="Discussion du salon">
       <div class="panel" id="chatPanel">
-        <h4>Discussion</h4>
-        <div id="chatLog"></div>
+        <div class="chatHead">
+          <h2>Discussion <span>Membres <span id="memberCount">(1)</span></span></h2>
+          <div id="members"></div>
+          <p class="chatHint">Un moment à partager, en privé.</p>
+        </div>
+        <div id="chatLog" role="log" aria-label="Messages du salon" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
         <div class="chatRow">
+          <label class="srOnly" for="chatInput">Votre message</label>
           <input id="chatInput" placeholder="Écrire un message…" maxlength="500"/>
           <button class="btn icon" id="chatSend" title="Envoyer"><svg class="ico sm" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
         </div>
@@ -386,6 +521,8 @@ import {getIdentity, getRoom, saveRoom, getRooms, restoreVault, lockRoom} from '
 import {ScreenShare, playScreen, screenReceiverTracks} from './screen-share.mjs';
 import {SessionRecovery} from './session-recovery.mjs';
 import {VideoQuality, VideoStats, qualityOptions, captureOptions, trackSettings, dimensions} from './video-quality.mjs';
+import {Customization, CustomStore, DEFAULT_THEME, LIMITS, profile as validateProfile, readable, chatColor} from './customization.mjs';
+import {mountCustomization, paintAvatar} from './customization-ui.mjs';
 /* ============================================================
    CinéSync — visionnage synchronisé pair-à-pair, sans serveur.
    Signalisation via relais publics (Trystero/Nostr), médias en P2P WebRTC.
@@ -429,6 +566,33 @@ const S = {
   xferSend: null, xferRecv: null, sending: false,
 };
 let identity = null, admission = null, unlockRoom = null, starting = false, recovery = null;
+let customization = null, customizationUI = null;
+const customStore = new CustomStore();
+function customMembers(){
+  const seats=[admission?.room.root || identity?.publicKey,null];
+  for(const event of admission?.journal || []) seats[event[3]]=event[4];
+  return [...new Set([...seats,identity?.publicKey].filter(Boolean))];
+}
+function customPeerKey(id){return admission?.allows(id)?customMembers().find(key=>key!==identity.publicKey):null;}
+function applyCustomization(){
+  if(!customization?.mine)return;
+  const p=customization.mine.value,t=customization.current?.value||DEFAULT_THEME;
+  S.name=p.name;$('#nameInput').value=p.name;
+  const room=$('#room');room.style.setProperty('--room-accent',t.accent);room.style.setProperty('--acc1',t.accent);room.style.setProperty('--accent-ink',readable(t.accent));
+  room.style.setProperty('--chat-bg',t.chat);room.style.setProperty('--custom-background',t.background?`url("${t.background}")`:'none');
+  room.style.setProperty('--custom-fit',t.fit);room.style.setProperty('--custom-position',t.position);room.style.setProperty('--banner-position',t.bannerPosition);
+  $('#roomPill').textContent=t.name==='Salon privé'?'SALON PRIVÉ':t.name;$('#roomPill').title=t.name+' · Salon privé';
+  const banner=$('#roomBanner');banner.hidden=!t.banner;if(t.banner)banner.src=t.banner;else banner.removeAttribute('src');
+  if(customization.remote && admission?.active){
+    const peer=S.peers.get(admission.active);if(peer)peer.name=customization.remote.value.name;
+  }
+  renderMembers();
+  for(const row of document.querySelectorAll('.msg[data-profile]')){
+    const data=row.dataset.profile==='self'?p:customization.remote?.author===row.dataset.profile?customization.remote.value:null;
+    if(data){paintAvatar(row.querySelector('.av'),data);row.querySelector('b').textContent=data.name;row.querySelector('b').style.color=chatColor(data.color,t.chat);}
+  }
+  customizationUI?.render();
+}
 const accessMessages = {
   'room-full': 'Salon complet : deux participants sont déjà connectés ou en cours de connexion.',
   'not-authorized': 'Ce navigateur n’est pas autorisé. Restaurez votre sauvegarde ou demandez un remplacement au participant restant.',
@@ -480,6 +644,7 @@ function showAccessError(code, {candidate = false} = {}){
     if(admission !== rejectedAdmission || admission?.active || S.room !== rejectedRoom) return;
     recovery?.close();
     sharing.stop();
+    stopMic();
     try{ await rejectedRoom?.leave(); }catch(_){}
     if(S.room === rejectedRoom){ S.room = null; unlockRoom?.(); unlockRoom = null; }
   }, 0);
@@ -503,6 +668,118 @@ const selBitrate = $('#selBitrate'), selAudio = $('#selAudio');
 const modalCancel = $('#modalCancel'), modalStart = $('#modalStart');
 const statsBadge = $('#statsBadge'), btnSound = $('#btnSound'), btnLiveFull = $('#btnLiveFull'), screenTxt = $('#screenTxt');
 
+// ---------- disposition locale : aucune action réseau ----------
+const roomShell = $('#room'), sourceMenu = $('#sourceMenu'), cinemaButton = $('#btnCinema');
+const desktopViewport = matchMedia('(min-width:961px)');
+function setCinema(enabled){
+  roomShell.classList.toggle('cinema', enabled && desktopViewport.matches);
+  const active = roomShell.classList.contains('cinema');
+  cinemaButton.setAttribute('aria-pressed', String(active));
+  cinemaButton.textContent = active ? 'Afficher le chat' : 'Mode cinéma';
+  cinemaButton.title = active ? 'Quitter le mode cinéma et afficher le chat' : 'Agrandir la vidéo et replier le chat';
+  if(!active) chatLog.scrollTop = chatLog.scrollHeight;
+  revealPlayerControls();
+}
+on(cinemaButton, 'click', () => setCinema(!roomShell.classList.contains('cinema')));
+on(desktopViewport, 'change', () => { if(!desktopViewport.matches) setCinema(false); });
+on($('#emptyShare'), 'click', e => { e.stopPropagation(); btnScreen.click(); });
+on($('#menuShare'), 'click', () => { closeLayoutMenu(sourceMenu, true); btnScreen.click(); });
+const fullscreenMenu = $('#fullscreenMenu'), fullscreenOptions = $('#fullscreenOptions');
+const shareModalPosition = document.createComment('normal share settings');
+modal.before(shareModalPosition);
+const secondaryPositions = [sourceMenu, cinemaButton, $('#qualityPanel')].map(element => {
+  const marker = document.createComment('normal player control');
+  element.before(marker);
+  return {element, marker};
+});
+const layoutMenus = [sourceMenu, $('#qualityPanel'), fullscreenMenu];
+function closeLayoutMenu(menu, restoreFocus = false){
+  menu.open = false;
+  menu.querySelectorAll('details[open]').forEach(child => { child.open = false; });
+  if(restoreFocus) menu.querySelector('summary').focus();
+}
+layoutMenus.forEach(menu => on(menu, 'toggle', () => {
+  if(menu.open) layoutMenus.filter(other => other !== menu && !other.contains(menu) && !menu.contains(other))
+    .forEach(other => closeLayoutMenu(other));
+  revealPlayerControls();
+}));
+on(document, 'click', e => layoutMenus.forEach(menu => {
+  if(menu.open && !menu.contains(e.target)) closeLayoutMenu(menu);
+}));
+on(document, 'keydown', e => {
+  if(e.key !== 'Escape' || !modal.hidden || $('#identityDialog').open || $('#customDialog')?.open) return;
+  const opened = layoutMenus.find(menu => menu.open);
+  if(opened){ closeLayoutMenu(opened, true); e.preventDefault(); }
+  else if(!document.fullscreenElement && roomShell.classList.contains('cinema')){ setCinema(false); cinemaButton.focus(); }
+});
+
+// Pointer inactivity hides the overlay; keyboard focus, open menus and gestures pin it.
+const playerControls = $('#playerControls');
+let controlsTimer = null, usingPlayerControl = false;
+function controlsPinned(){
+  return usingPlayerControl || stage.contains(document.activeElement) ||
+    layoutMenus.some(menu => menu.open) || !modal.hidden || !btnSound.hidden;
+}
+function revealPlayerControls(){
+  clearTimeout(controlsTimer);
+  stage.classList.add('controls-visible');
+  controlsTimer = setTimeout(() => {
+    controlsTimer = null;
+    if(!controlsPinned()) stage.classList.remove('controls-visible');
+  }, 3000);
+}
+on(stage, 'pointermove', revealPlayerControls);
+on(stage, 'pointerenter', revealPlayerControls);
+on(stage, 'focusin', revealPlayerControls);
+on(stage, 'focusout', () => queueMicrotask(revealPlayerControls));
+on(playerControls, 'input', revealPlayerControls);
+on(playerControls, 'keydown', revealPlayerControls);
+on(playerControls, 'pointerdown', () => { usingPlayerControl = true; revealPlayerControls(); });
+function releasePlayerControl(){
+  if(!usingPlayerControl) return;
+  usingPlayerControl = false; revealPlayerControls();
+}
+on(document, 'pointerup', releasePlayerControl);
+on(document, 'pointercancel', releasePlayerControl);
+on(window, 'blur', releasePlayerControl);
+on(document, 'fullscreenchange', () => {
+  const full = document.fullscreenElement === stage;
+  const focused = document.activeElement;
+  const movingFocus = secondaryPositions.some(({element}) => element.contains(focused));
+  layoutMenus.forEach(menu => closeLayoutMenu(menu));
+  secondaryPositions.forEach(({element, marker}) => {
+    if(full) fullscreenOptions.append(element);
+    else marker.after(element);
+  });
+  // The browser only renders descendants of the fullscreen element.
+  if(full) stage.append(modal);
+  else shareModalPosition.after(modal);
+  fullscreenMenu.hidden = !full;
+  for(const button of [btnFull, btnLiveFull]){
+    const label = full ? 'Quitter le plein écran (f)' : 'Plein écran (f)';
+    button.title = label; button.setAttribute('aria-label', label);
+  }
+  if(movingFocus) (full ? fullscreenMenu.querySelector('summary') : focused).focus();
+  revealPlayerControls();
+});
+let playbackRecoveryVisible = !btnSound.hidden, shareDialogVisible = !modal.hidden;
+new MutationObserver(() => {
+  const visible = !btnSound.hidden;
+  if(visible !== playbackRecoveryVisible){ playbackRecoveryVisible = visible; revealPlayerControls(); }
+}).observe(btnSound, {attributes:true,attributeFilter:['hidden']});
+new MutationObserver(() => {
+  const visible = !modal.hidden;
+  if(visible !== shareDialogVisible){ shareDialogVisible = visible; revealPlayerControls(); }
+}).observe(modal, {attributes:true,attributeFilter:['hidden']});
+on(window, 'pagehide', () => clearTimeout(controlsTimer));
+// Keep long admission/recovery messages readable in the compact header and drawer.
+function mirrorStatus(){
+  statusPill.title = statusTxt.textContent;
+  $('#diagnosticStatus').textContent = statusTxt.textContent;
+}
+new MutationObserver(mirrorStatus).observe(statusTxt, {childList:true,characterData:true,subtree:true});
+mirrorStatus();
+
 const VOLICON_ON  = '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>';
 const VOLICON_OFF = '<path d="M11 5 6 9H2v6h4l5 4z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>';
 const MICICON_ON  = '<path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/>';
@@ -524,7 +801,8 @@ function initActions(){
   const currentRoom = S.room, currentAdmission = admission;
   const mk = n => {
     const raw = S.room.makeAction(n);
-    raw.onReceive = cx => !!admission?.allows(uidOf(cx)) && S.room === currentRoom && admission === currentAdmission;
+    raw.onReceive = cx => !!admission?.allows(uidOf(cx)) && S.room === currentRoom && admission === currentAdmission &&
+      (n!=='custom-v1' || (Number.isSafeInteger(cx.byteLength) && cx.byteLength<=LIMITS.wire));
     const action = {send(data, options = {}){
       if(S.room !== currentRoom || admission !== currentAdmission) return Promise.resolve();
       const targets = [...S.peers.keys()].filter(id => admission?.allows(id));
@@ -552,6 +830,7 @@ function initActions(){
   A.xf  = mk('xfer');    // annonce de transfert
   A.ck  = mk('chunk');   // fichier binaire (Trystero gère le découpage)
   A.sc  = mk('scrctl');  // annonce de diffusion d'onglet (secours applicatif)
+  A.pc  = mk('custom-v1'); // signed personalization; same admission gate as media/chat
 }
 
 // ---------- entrée dans le salon ----------
@@ -571,6 +850,8 @@ async function start(code){
   finally{ starting = false; }
 }
 async function _start(code){
+  await profileReady;
+  clearTimeout(nameSaveTimer);
   const room = await describeRoom(code);
   unlockRoom = await lockRoom(room.id);
   identity = await getIdentity();
@@ -595,6 +876,11 @@ async function _start(code){
       if(admission === currentAdmission) showAccessError(...args);
     }});
   admission = currentAdmission;
+  customization = new Customization({store:customStore,identity,room:room.id,
+    allows:id=>admission===currentAdmission&&!!currentAdmission.allows(id),peerKey:customPeerKey,members:customMembers,
+    send:(data,target)=>A.pc?.send(data,{target}),changed:applyCustomization,notice:toast});
+  try{await customization.init(S.name);}
+  catch(error){customization=null;toast('Personnalisation indisponible : '+error.message,8000);}
   S.room = lib.joinRoom(cfg, room.id, {
     handshakeTimeoutMs: 25000,
     onPeerHandshake: (...args) => currentAdmission.handshake(...args),
@@ -639,11 +925,13 @@ function setStatus(){
 }
 
 function dropPeer(id){
+  customization?.cancelReceives(id);
   recovery?.lost(id);
   admission?.release(id);
   const p = S.peers.get(id);
   if(!p) return;
   S.peers.delete(id);
+  if(customization)customization.remote=null;
   sharing.peerLeave(id);
   if(p.audioEls) p.audioEls.forEach(el => { el.pause(); el.srcObject = null; el.remove(); });
   S.lastSt = null; S.clockOff = null;
@@ -667,7 +955,7 @@ function wireRoom(){
   A.me.onMessage = (d, cx) => {
     const id = uidOf(cx);
     const p = ensurePeer(id);
-    if(d && d.n) p.name = d.n;
+    if(d && typeof d.n==='string' && d.n.length<=20 && !customization?.remote) p.name = d.n;
     if(d && 'fp' in d) p.fp = d.fp;
     if(!p.greeted){ p.greeted = true; addSys((p.name || 'Invité') + ' a rejoint le salon'); }
     checkFpMismatch(id, d && d.fp);
@@ -699,7 +987,7 @@ function wireRoom(){
   A.ch.onMessage = (d, cx) => {
     if(!d) return;
     const p = S.peers.get(uidOf(cx));
-    addMsg(p && p.name ? p.name : 'Invité', d.m, false);
+    if(typeof d.m==='string' && d.m.length<=500) addMsg(p && p.name ? p.name : 'Invité', d.m, false);
   };
 
   // flux (écran ou micro)
@@ -735,6 +1023,10 @@ function wireRoom(){
   };
 
   A.sc.onMessage = (d, cx) => sharing.receive(d, uidOf(cx));
+  let lastCustomNotice=-Infinity;
+  A.pc.onMessage = (d,cx) => customization?.receive(d,uidOf(cx)).catch(error=>{
+    if(performance.now()-lastCustomNotice>=3400){lastCustomNotice=performance.now();toast('Personnalisation refusée : '+error.message);}
+  });
 
   setupTransfer();
 
@@ -782,6 +1074,9 @@ function welcomePeer(id){
   ensurePeer(id);
   recovery?.attach(id, S.room.getPeers()[id]);
   A.me.send(meInfo(), {target: id});
+  if(customization?.current && !customMembers().includes(customization.current.author))
+    customization.updateTheme(customization.current.value).catch(error=>toast('Thème non synchronisé : '+error.message));
+  else customization?.publish(id);
   if(S.isHost && S.mode === 'file' && hasSource()) A.st.send(state(), {target: id});
   if(S.mic?.getAudioTracks().some(track => track.readyState === 'live')) publishStream(S.mic, id);
   sharing.peerJoin(id);
@@ -861,18 +1156,28 @@ function loadSource(blob, label, size){
 }
 function loadUrl(u){
   u = u.trim();
-  if(!/^https?:\/\//i.test(u)){ toast('Lien invalide : il doit commencer par http(s)://'); return; }
+  let parsed;
+  try {
+    parsed = new URL(u);
+    if(!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error('URL');
+  } catch(_) {
+    toast('Lien invalide : indiquez une adresse HTTP(S) complète, sans identifiant ni mot de passe.');
+    return false;
+  }
+  let label = parsed.pathname.split('/').pop() || parsed.hostname;
+  try { label = decodeURIComponent(label); } catch(_) { /* Keep the encoded label. */ }
   sharing.stop();
   if(S.objURL) URL.revokeObjectURL(S.objURL);
   S.objURL = null;
   S.isUrl = true; S.urlFp = 'u|' + u;
   S.myFile = null;
-  S.fileLabel = decodeURIComponent(u.split('/').pop() || u).slice(0, 60);
+  S.fileLabel = label.slice(0, 60);
   video.srcObject = null;
   video.src = u;
   S.mode = 'file'; S.fp = null;
   setOverlay(); refreshUI();
   if(!S.isHost) requestSync();
+  return true;
 }
 function requestSync(){ if(!S.isHost) A.ctl.send({a:'sync'}, {target: S.hostId}); }
 
@@ -929,13 +1234,20 @@ function renderMembers(){
   membersEl.innerHTML =
     chip(S.name || 'Moi', S.isHost, !!(S.mic && S.micEnabled), true) +
     [...S.peers.entries()].map(([id, p]) => chip(p.name, id === S.hostId, p.voice, false)).join('');
+  const profiles=[customization?.mine?.value,...[...S.peers.keys()].map(()=>customization?.remote?.value)];
+  [...membersEl.children].forEach((el,i)=>{if(profiles[i])paintAvatar(el.querySelector('.av'),profiles[i]);});
 }
 function addMsg(name, text, mine){
   const d = document.createElement('div');
   d.className = 'msg' + (mine ? ' mine' : '');
   const b = document.createElement('b'); b.textContent = name;
   const sp = document.createElement('span'); sp.textContent = text;
-  d.append(b, sp); chatLog.append(d);
+  const p=(mine?customization?.mine:customization?.remote);
+  const avatar=document.createElement('span');avatar.className='av';
+  const display=p?.value||{name,color:'#baa8ff',avatar:null};paintAvatar(avatar,display);
+  b.style.color=chatColor(display.color,customization?.current?.value.chat||DEFAULT_THEME.chat);
+  d.dataset.profile=mine?'self':p?.author||'';
+  d.append(avatar,b, sp); chatLog.append(d);
   chatLog.scrollTop = chatLog.scrollHeight;
 }
 function addSys(text){
@@ -944,15 +1256,18 @@ function addSys(text){
   chatLog.append(d); chatLog.scrollTop = chatLog.scrollHeight;
 }
 function setOverlay(){
-  if(S.mode === 'screen'){ overlay.style.display = 'none'; return; }
-  overlay.style.display = '';
   const has = hasSource();
+  stage.classList.toggle('has-source', has);
+  $('#emptyShare').hidden = has;
+  $('#emptyMark').hidden = has;
+  if(S.mode === 'screen'){ overlay.style.display = 'none'; return; }
+  overlay.style.display = has && !video.paused ? 'none' : '';
   btnBigPlay.hidden = !(has && video.paused && S.mode === 'file');
   if(!has){
-    ovTitle.textContent = 'Ajoutez une vidéo pour commencer';
+    ovTitle.textContent = 'Votre séance commence ici';
     ovSub.textContent = S.hostLabel
       ? 'L\u2019hôte regarde « ' + S.hostLabel + ' ». Ouvrez le même fichier (ou demandez-lui de vous l\u2019envoyer via P2P) et la synchro reprendra automatiquement.'
-      : 'Fichier local, lien direct .mp4/.webm, transfert depuis votre ami, ou partage d\u2019écran. Vous pouvez aussi glisser-déposer un fichier ici.';
+      : 'Partagez un onglet et regardez ensemble. Pour un fichier ou un lien vidéo, ouvrez « Autres sources ».';
   }else if(video.paused){
     ovTitle.textContent = 'En pause';
     ovSub.textContent = S.isHost
@@ -964,7 +1279,9 @@ function refreshUI(){
   btnSend.disabled = !S.myFile || S.peers.size === 0;
   const role = S.isHost ? 'Hôte — commandes diffusées à tous' : 'Invité — synchronisé sur l\u2019hôte';
   const src = S.mode === 'screen' ? 'diffusion d\u2019onglet en direct' : (S.fileLabel || 'aucune vidéo');
-  srcBadge.innerHTML = '<b>' + esc(role) + '</b> · ' + esc(src);
+  srcBadge.innerHTML = '<b>' + esc(role) + '</b><span class="sourceSeparator"> · </span><span>' + esc(src) + '</span>';
+  srcBadge.title = role + ' · ' + src;
+  revealPlayerControls();
 }
 function updatePlayUI(){
   playIco.innerHTML = video.paused ? '<path d="M8 5v14l11-7z"/>' : '<path d="M7 5h4v14H7z"/><path d="M13 5h4v14h-4z"/>';
@@ -1020,7 +1337,8 @@ on(btnMute, 'click', toggleMute);
 on(vol, 'input', () => { video.volume = +vol.value; video.muted = (S.mode === 'screen' && !!sharing.local) || +vol.value === 0; });
 on(btnFull, 'click', toggleFull);
 on(document, 'keydown', e => {
-  if(e.target.matches('input,textarea')) return;
+  if(e.defaultPrevented || roomShell.hidden || !modal.hidden || $('#identityDialog').open ||
+    e.target.closest('input,textarea,select,button,summary,[contenteditable="true"]')) return;
   if(e.code === 'Space'){ e.preventDefault(); togglePlay(); }
   else if(e.key === 'f' || e.key === 'F') toggleFull();
   else if(e.key === 'm' || e.key === 'M') toggleMute();
@@ -1040,19 +1358,26 @@ function openFile(f){
   loadSource(f, f.name, f.size);
   if(S.peers.size > 0) toast('Vidéo chargée. Si votre ami ne l\u2019a pas, utilisez « Envoyer le fichier (P2P) ».');
 }
-on(btnFile, 'click', () => fileInput.click());
+on(btnFile, 'click', () => { fileInput.click(); closeLayoutMenu(sourceMenu, true); });
 on(fileInput, 'change', () => { openFile(fileInput.files[0]); fileInput.value = ''; });
 on(stage, 'dragover', e => { e.preventDefault(); stage.classList.add('drag'); });
 on(stage, 'dragleave', () => stage.classList.remove('drag'));
 on(stage, 'drop', e => {
   e.preventDefault(); stage.classList.remove('drag');
   openFile(e.dataTransfer.files[0]);
+  closeLayoutMenu(sourceMenu);
 });
 on(btnSend, 'click', () => {
   if(!S.myFile) return toast('Ouvrez d\u2019abord votre fichier (« Fichier local » ou glisser-déposer).');
   startSend(S.myFile);
+  closeLayoutMenu(sourceMenu, true);
 });
-on(urlInput, 'keydown', e => { if(e.key === 'Enter' && urlInput.value.trim()){ loadUrl(urlInput.value); urlInput.value = ''; } });
+function submitVideoLink(){
+  if(!loadUrl(urlInput.value)){ urlInput.focus(); return; }
+  urlInput.value = ''; closeLayoutMenu(sourceMenu, true);
+}
+on(urlInput, 'keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); submitVideoLink(); } });
+on($('#btnLoadUrl'), 'click', submitVideoLink);
 on(fpClose, 'click', () => fpBanner.classList.remove('show'));
 
 // ---------- partage d'onglet / d'écran (façon Kosmi) ----------
@@ -1113,9 +1438,10 @@ on(liveVolume,'input', () => {
 });
 
 function updateScreenBtn(shareOn){
-  screenTxt.textContent = shareOn ? 'Arrêter le partage' : "Partager l'écran";
+  screenTxt.textContent = shareOn ? 'Arrêter le partage' : 'Partager un onglet';
   btnScreen.classList.toggle('on', shareOn);
   btnScreen.title = shareOn ? 'Arrêter la diffusion' : "Diffuser un onglet, une fenêtre ou l'écran (avec réglages de qualité)";
+  revealPlayerControls();
 }
 // The module owns capture/session resources; these adapters only own the player.
 let screenPlaybackEpoch = 0;
@@ -1212,7 +1538,7 @@ let statsTimer = null, statsEpoch = 0, statsBusy = false, lastAudioLive = null;
 const videoStats = new VideoStats();
 function startStats(){
   stopStats();
-  qualityPanel.hidden = false;
+  $('#liveVolumeLabel').hidden = false;
   statsBadge.hidden = false;
   statsBadge.textContent = 'Mesures indisponibles';
   statsTimer = setInterval(refreshStats, 1000);
@@ -1222,7 +1548,9 @@ function stopStats(){
   ++statsEpoch; statsBusy = false; lastAudioLive = null; videoStats.reset();
   clearInterval(statsTimer); statsTimer = null;
   statsBadge.hidden = true; statsBadge.textContent = '';
-  qualityPanel.hidden = true; qualityStats.textContent = '';
+  qualityPanel.open = false;
+  $('#liveVolumeLabel').hidden = true;
+  qualityStats.textContent = 'Les mesures vidéo et audio seront disponibles pendant un partage d’onglet.';
 }
 async function refreshStats(){
   if(statsBusy || !video.srcObject || S.mode !== 'screen') return;
@@ -1333,6 +1661,7 @@ on(btnSound, 'click', resumeScreen);
 on(btnLiveFull, 'click', toggleFull);
 on(document, 'keydown', e => { if(e.key === 'Escape' && !modal.hidden) modal.hidden = true; });
 on(window, 'pagehide', () => {
+  stopMic();
   if(sharing.local) sharing.stop();
   else sharing.clearRemote();
 });
@@ -1341,22 +1670,54 @@ on(document, 'visibilitychange', () => { // reprise automatique au retour sur l'
 });
 
 // ---------- micro (audio conversation) ----------
+let micRequest = null;
+function renderMic(){
+  const enabled = !!(S.mic && S.micEnabled && S.mic.getAudioTracks().some(t=>t.enabled && t.readyState==='live'));
+  btnMic.classList.toggle('on', enabled);
+  btnMic.setAttribute('aria-pressed', String(enabled));
+  btnMic.disabled = !!micRequest;
+  micIco.innerHTML = enabled ? MICICON_ON : MICICON_OFF;
+  renderMembers();
+}
+function stopMic(){
+  micRequest = null;
+  const stream = S.mic;
+  S.mic = null;
+  S.micEnabled = false;
+  stream?.getTracks().forEach(track=>track.stop());
+  renderMic();
+}
 async function toggleMic(){
   if(!S.room) return toast('Ouvrez d’abord votre salon.');
+  if(micRequest) return;
+  if(S.mic && !S.mic.getAudioTracks().some(track=>track.readyState==='live')) stopMic();
+  if(S.mic){
+    S.micEnabled = !S.micEnabled;
+    S.mic.getAudioTracks().forEach(t => t.enabled = S.micEnabled);
+    renderMic(); return;
+  }
+  const request = {room:S.room};
+  micRequest = request; renderMic();
   try{
-    if(!S.mic){
-      S.mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
-      S.micEnabled = true;
-      publishStream(S.mic);
-      toast('Micro activé — vos amis vous entendent.');
-    }else{
-      S.micEnabled = !S.micEnabled;
-      S.mic.getAudioTracks().forEach(t => t.enabled = S.micEnabled);
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+    if(micRequest!==request || S.room!==request.room){
+      stream.getTracks().forEach(track=>track.stop());
+      return;
     }
-  }catch(e){ toast('Accès au micro refusé ou indisponible.'); return; }
-  btnMic.classList.toggle('on', S.mic && S.micEnabled);
-  micIco.innerHTML = (S.mic && S.micEnabled) ? MICICON_ON : MICICON_OFF;
-  renderMembers();
+    if(!stream.getAudioTracks().some(track=>track.readyState==='live')){
+      stream.getTracks().forEach(track=>track.stop());
+      throw new Error('Microphone indisponible');
+    }
+    S.mic = stream; S.micEnabled = true;
+    for(const track of stream.getAudioTracks()){
+      track.addEventListener('ended', ()=>{
+        if(S.mic===stream && !stream.getAudioTracks().some(t=>t.readyState==='live')) stopMic();
+      });
+    }
+    publishStream(stream);
+    toast('Micro activé - vos amis vous entendent.');
+  }catch(e){ if(micRequest===request) toast('Accès au micro refusé ou indisponible.'); }
+  finally { if(micRequest===request){ micRequest=null; renderMic(); } }
 }
 on(btnMic, 'click', toggleMic);
 
@@ -1389,26 +1750,44 @@ on($('#btnCopy'), 'click', async () => {
   }
 });
 on($('#btnLeave'), 'click', () => {
+  customization?.cancelReceives();
   recovery?.close();
   if(sharing.local) sharing.stop(); else sharing.clearRemote(false);
-  S.mic?.getTracks().forEach(track => track.stop());
+  stopMic();
   try{ S.room && S.room.leave(); }catch(_){}
   unlockRoom?.();
   location.hash = ''; location.reload();
 });
 on(window, 'beforeunload', () => {
+  customization?.cancelReceives();
   recovery?.close();
   if(sharing.local) sharing.stop(); else sharing.clearRemote(false);
-  S.mic?.getTracks().forEach(track => track.stop());
+  stopMic();
   try{ S.room && S.room.leave(); }catch(_){} unlockRoom?.();
 });
 
 // ---------- démarrage ----------
 const nameInput = $('#nameInput'), codeInput = $('#codeInput');
+customizationUI=mountCustomization({get:()=>customization,notice:toast});
+on($('#btnCustomize'),'click',()=>customizationUI.open());
 nameInput.value = S.name;
+// The profile belongs to the cryptographic identity, but its data stays in a separate DB.
+const profileReady=(async()=>{
+  try{const who=await getIdentity(),saved=await customStore.get('profile:'+who.publicKey);
+    if(saved&&!nameEdited){const p=validateProfile(saved);S.name=p.name;nameInput.value=p.name;}
+  }catch(_){/* The room and identity remain usable without personalization storage. */}
+})();
+let nameSaveTimer,nameEdited=false;
 on(nameInput, 'input', () => {
+  nameEdited=true;
   S.name = nameInput.value.trim() || randName();
   localStorage.setItem('cs_name', S.name);
+  clearTimeout(nameSaveTimer);nameSaveTimer=setTimeout(async()=>{
+    try{if(customization)await customization.updateProfile({...customization.mine.value,name:S.name});
+      else {const who=await getIdentity(),saved=await customStore.get('profile:'+who.publicKey);
+        await customStore.putMany([['profile:'+who.publicKey,validateProfile({...saved||{color:'#baa8ff',avatar:null},name:S.name})]]);}
+    }catch(error){toast('Profil non enregistré : '+error.message);}
+  },350);
   if(S.room) A.me.send(meInfo());
   renderMembers();
 });
